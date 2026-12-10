@@ -1,1434 +1,2735 @@
 <!DOCTYPE html>
+
 <html lang="tr">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vücudumuzdaki Sistemler - 3'ü 1 Arada Fen Bilimleri Oyunu</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <style>
-    * { box-sizing: border-box; user-select: none; }
-    body {
-      font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      margin: 0;
-      min-height: 100vh;
-      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
-      color: #f8fafc;
-      overflow-x: hidden;
-    }
-    h1, h2, h3, .font-display { font-family: 'Fredoka', 'Segoe UI', sans-serif; }
 
-    .hub-tab {
-      transition: all 0.2s ease;
-    }
-    .hub-tab.active {
-      background: linear-gradient(135deg, #facc15, #f59e0b);
-      color: #0f172a;
-      box-shadow: 0 4px 14px rgba(250, 204, 21, 0.35);
-    }
+<meta charset="UTF-8" />
 
-    /* Bölüm 1 Stilleri */
-    .btn-game {
-      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
-    }
-    .btn-game:hover:not(:disabled) { transform: translateY(-2px); }
-    .btn-game:active:not(:disabled) { transform: translateY(2px); }
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    .puzzle-piece {
-      cursor: grab;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-      touch-action: none;
-    }
-    .puzzle-piece.selected {
-      transform: scale(1.05);
-      box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.5);
-      border-color: #2563eb;
-      background-color: #eff6ff;
-    }
-    .drop-zone { transition: all 0.25s ease; }
-    .drop-zone.highlight {
-      stroke: #3b82f6 !important;
-      stroke-width: 3px !important;
-      fill: rgba(59, 130, 246, 0.25) !important;
-    }
-    @keyframes organPulse {
-      0%, 100% { filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.8)); transform: scale(1); }
-      50% { filter: drop-shadow(0 0 14px rgba(245, 158, 11, 1)); transform: scale(1.02); }
-    }
-    .organ-interactive {
-      cursor: pointer;
-      transform-origin: center;
-      transform-box: fill-box;
-      transition: all 0.3s ease;
-    }
-    .explore-active .organ-interactive { animation: organPulse 2.2s infinite ease-in-out; }
-    .explore-active .organ-interactive:hover {
-      filter: drop-shadow(0 0 18px rgba(16, 185, 129, 1)) !important;
-      transform: scale(1.06) !important;
-      animation: none;
-    }
-    .organ-visited { filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.85)) !important; }
+<title>Vücudumuzdaki Sistemler - Sıralı İnteraktif Fen Oyunu</title>
 
-    @keyframes popIn {
-      from { transform: scale(0.92); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-    .animate-pop-in { animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+<script src="https://cdn.tailwindcss.com"></script>
 
-    /* Arcade Oyun Kutuları (Bölüm 2 & 3) */
-    .arcade-stage-card {
-      background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 20px;
-      padding: 18px;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
-    }
-    .arcade-canvas-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 860px;
-      margin: 0 auto;
-      height: 410px;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 3px solid #475569;
-      background: #1e293b;
-    }
-    .arcade-canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
 
-    .arcade-modal {
-      position: absolute;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.88);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 20;
-    }
-    .arcade-qbox {
-      background: #ffffff;
-      color: #0f172a;
-      width: 100%;
-      max-width: 580px;
-      border-radius: 16px;
-      padding: 20px 24px;
-      border: 4px solid #f59e0b;
-      box-shadow: 0 12px 28px rgba(0,0,0,0.6);
-      animation: popIn 0.2s ease;
-    }
-    .arcade-opt {
-      background: #f8fafc;
-      border: 2px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 10px 14px;
-      text-align: left;
-      font-size: 14px;
-      font-weight: 700;
-      color: #1e293b;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      transition: all 0.15s;
-      width: 100%;
-    }
-    .arcade-opt:hover {
-      background: #fef9c3;
-      border-color: #eab308;
-      transform: translateX(4px);
-    }
-    .arcade-end {
-      position: absolute;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.94);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      z-index: 25;
-    }
-  </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+
+\* { box-sizing: border-box; user-select: none; }
+
+body {
+
+  font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+
+  margin: 0;
+
+  min-height: 100vh;
+
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+
+  color: #f8fafc;
+
+  overflow-x: hidden;
+
+}
+
+h1, h2, h3, .font-display { font-family: 'Fredoka', 'Segoe UI', sans-serif; }
+
+.stage-pill {
+
+  transition: all 0.2s ease;
+
+}
+
+.stage-pill.active {
+
+  background: linear-gradient(135deg, #facc15, #f59e0b);
+
+  color: #0f172a;
+
+  box-shadow: 0 4px 14px rgba(250, 204, 21, 0.35);
+
+}
+
+.stage-pill.done {
+
+  background: rgba(16, 185, 129, 0.2);
+
+  color: #6ee7b7;
+
+  border-color: rgba(16, 185, 129, 0.45);
+
+}
+
+.stage-pill.locked {
+
+  opacity: 0.45;
+
+  cursor: not-allowed;
+
+}
+
+.btn-game {
+
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+
+}
+
+.btn-game:hover:not(:disabled) { transform: translateY(-2px); }
+
+.btn-game:active:not(:disabled) { transform: translateY(2px); }
+
+.puzzle-piece {
+
+  cursor: grab;
+
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+
+  touch-action: none;
+
+}
+
+.puzzle-piece.selected {
+
+  transform: scale(1.05);
+
+  box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.5);
+
+  border-color: #2563eb;
+
+  background-color: #eff6ff;
+
+}
+
+.drop-zone { transition: all 0.25s ease; }
+
+@keyframes organPulse {
+
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.8)); transform: scale(1); }
+
+  50% { filter: drop-shadow(0 0 14px rgba(245, 158, 11, 1)); transform: scale(1.02); }
+
+}
+
+.organ-interactive {
+
+  cursor: pointer;
+
+  transform-origin: center;
+
+  transform-box: fill-box;
+
+  transition: all 0.3s ease;
+
+}
+
+.explore-active .organ-interactive { animation: organPulse 2.2s infinite ease-in-out; }
+
+.explore-active .organ-interactive:hover {
+
+  filter: drop-shadow(0 0 18px rgba(16, 185, 129, 1)) !important;
+
+  transform: scale(1.06) !important;
+
+  animation: none;
+
+}
+
+.organ-visited { filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.85)) !important; }
+
+@keyframes popIn {
+
+  from { transform: scale(0.92); opacity: 0; }
+
+  to { transform: scale(1); opacity: 1; }
+
+}
+
+.animate-pop-in { animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+.arcade-stage-card {
+
+  background: rgba(15, 23, 42, 0.78);
+
+  border: 1px solid rgba(148, 163, 184, 0.25);
+
+  border-radius: 20px;
+
+  padding: 18px;
+
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+
+}
+
+.arcade-canvas-wrap {
+
+  position: relative;
+
+  width: 100%;
+
+  max-width: 860px;
+
+  margin: 0 auto;
+
+  height: 410px;
+
+  border-radius: 14px;
+
+  overflow: hidden;
+
+  border: 3px solid #475569;
+
+  background: #1e293b;
+
+}
+
+.arcade-canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+
+.arcade-modal {
+
+  position: absolute;
+
+  inset: 0;
+
+  background: rgba(15, 23, 42, 0.88);
+
+  display: none;
+
+  align-items: center;
+
+  justify-content: center;
+
+  padding: 16px;
+
+  z-index: 20;
+
+}
+
+.arcade-qbox {
+
+  background: #ffffff;
+
+  color: #0f172a;
+
+  width: 100%;
+
+  max-width: 580px;
+
+  border-radius: 16px;
+
+  padding: 20px 24px;
+
+  border: 4px solid #f59e0b;
+
+  box-shadow: 0 12px 28px rgba(0,0,0,0.6);
+
+  animation: popIn 0.2s ease;
+
+}
+
+.arcade-opt {
+
+  background: #f8fafc;
+
+  border: 2px solid #cbd5e1;
+
+  border-radius: 10px;
+
+  padding: 10px 14px;
+
+  text-align: left;
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+  color: #1e293b;
+
+  cursor: pointer;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 12px;
+
+  transition: all 0.15s;
+
+  width: 100%;
+
+}
+
+.arcade-opt:hover {
+
+  background: #fef9c3;
+
+  border-color: #eab308;
+
+  transform: translateX(4px);
+
+}
+
+.arcade-end {
+
+  position: absolute;
+
+  inset: 0;
+
+  background: rgba(15, 23, 42, 0.94);
+
+  display: none;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  justify-content: center;
+
+  text-align: center;
+
+  padding: 24px;
+
+  z-index: 25;
+
+}
+
+</style>
+
 </head>
+
 <body class="flex flex-col">
 
-  <!-- ÜST ANA HUB BAŞLIĞI -->
-  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-indigo-500/25">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-amber-400 via-orange-500 to-rose-500 text-slate-950 flex items-center justify-center text-xl font-extrabold shadow-lg">
-          <i class="fa-solid fa-heart-pulse"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Vücudumuzdaki Sistemler</h1>
-            <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">7. Sınıf Fen</span>
-          </div>
-          <p class="text-xs text-slate-400">3 İnteraktif Oyun Tek Bir Platformda</p>
-        </div>
-      </div>
+<!-- ÜST İLERLEME ÇUBUĞU (4 AŞAMALI SIRALI AKIŞ) -->
 
-      <!-- 3 Oyun Arası Geçiş Sekmeleri -->
-      <nav class="flex flex-wrap items-center justify-center gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-700/80">
-        <button id="tab-g1" onclick="switchGame('g1')" class="hub-tab active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
-          <span>1. Vücut & Quiz</span>
-        </button>
-        <button id="tab-g2" onclick="switchGame('g2')" class="hub-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-300 hover:text-white flex items-center gap-1.5">
-          <span>2. Süper Macera</span>
-        </button>
-        <button id="tab-g3" onclick="switchGame('g3')" class="hub-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-300 hover:text-white flex items-center gap-1.5">
-          <span>3. Ateş vs Su Yarışı</span>
-        </button>
-      </nav>
-    </div>
-  </header>
+<header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-indigo-500/25">
 
-  <!-- ORTAK TOAST BİLDİRİM KUTUSU -->
-  <div id="shared-toast" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+\<div class="max-w-6xl mx-auto px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-3"\>
 
-  <!-- ANA OYUN SAHNESİ -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+  \<div class="flex items-center gap-3"\>
 
-    <!-- ===================================================================== -->
-    <!-- BÖLÜM 1: VÜCUDUMUZDAKİ SİSTEMLER (YAPBOZ + KEŞİF + 20 SORULUK QUİZ) -->
-    <!-- ===================================================================== -->
-    <section id="game-1-section" class="text-slate-800">
-      <div class="bg-white/95 rounded-3xl p-4 sm:p-6 shadow-xl border border-indigo-100 mb-6">
-        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-          <div>
-            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">Bölüm 1 • Yapboz, Keşif & 20 Soruluk Quiz</span>
-            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1.5">İnteraktif Vücut Atölyesi</h2>
-          </div>
-          <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-2xl">
-            <div id="g1-badge-1" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white">1. Yapboz</div>
-            <div id="g1-badge-2" class="px-3 py-1.5 rounded-xl text-xs font-extrabold text-slate-500">2. Keşif</div>
-            <div id="g1-badge-3" class="px-3 py-1.5 rounded-xl text-xs font-extrabold text-slate-500">3. Quiz</div>
-          </div>
-        </div>
-      </div>
+    \<div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-amber-400 via-orange-500 to-rose-500 text-slate-950 flex items-center justify-center text-xl font-extrabold shadow-lg"\>
 
-      <!-- Yapboz & Keşif Alanı -->
-      <div id="g1-body-container" class="animate-pop-in">
-        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-indigo-100 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div class="flex items-center gap-3.5">
-            <div id="g1-banner-icon" class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl shrink-0">
-              <i class="fa-solid fa-puzzle-piece"></i>
-            </div>
-            <div>
-              <h3 id="g1-banner-title" class="text-lg font-bold text-slate-800">1. Aşama: Organ ve Damar Yapbozunu Tamamla!</h3>
-              <p id="g1-banner-desc" class="text-sm text-slate-600">Parçayı sürükle veya tıklayıp vücuttaki doğru yuvasına dokun.</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-3 shrink-0">
-            <div class="bg-indigo-50 px-4 py-2 rounded-2xl border border-indigo-100 text-center">
-              <span class="block text-[10px] font-bold uppercase text-indigo-400" id="g1-progress-label">Yerleştirilen</span>
-              <span class="text-lg font-extrabold text-indigo-700" id="g1-progress-counter">0 / 9</span>
-            </div>
-            <button id="g1-btn-auto" onclick="G1.autoCompletePuzzle()" class="text-xs font-bold text-slate-500 hover:text-indigo-600 px-3 py-2 rounded-xl border border-slate-200 bg-white transition">
-              <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Tamamla
-            </button>
-          </div>
-        </div>
+      \<i class="fa-solid fa-dna"\>\</i\>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Sol: İnsan Vücudu SVG -->
-          <div class="lg:col-span-6 bg-white rounded-3xl p-4 sm:p-6 shadow-md border border-slate-200/80 flex flex-col items-center">
-            <div class="w-full flex justify-between items-center mb-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-3 py-1 rounded-full">
-                <i class="fa-solid fa-person mr-1 text-indigo-500"></i> İnsan Vücudu Modeli
-              </span>
-              <span id="g1-explore-badge" class="hidden text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full animate-bounce">
-                <i class="fa-solid fa-hand-pointer mr-1"></i> Organlara Tıkla!
-              </span>
-            </div>
+    \</div\>
 
-            <div class="w-full max-w-[350px] mx-auto">
-              <svg id="g1-human-svg" viewBox="0 0 360 540" class="w-full h-auto drop-shadow-sm">
-                <defs>
-                  <linearGradient id="g1BodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stop-color="#fde68a" stop-opacity="0.45" />
-                    <stop offset="100%" stop-color="#fed7aa" stop-opacity="0.55" />
-                  </linearGradient>
-                </defs>
-                <path d="M180,22 C148,22 132,48 135,82 C137,104 148,118 160,124 L160,145 L200,145 L200,124 C212,118 223,104 225,82 C228,48 212,22 180,22 Z" fill="url(#g1BodyGrad)" stroke="#cbd5e1" stroke-width="3" />
-                <path d="M160,145 C120,148 82,162 65,195 L32,315 C28,328 44,335 52,322 L88,220 L95,355 L105,515 C106,528 135,528 138,515 L172,380 L188,380 L222,515 C225,528 254,528 255,515 L265,355 L272,220 L308,322 C316,335 332,328 328,315 L295,195 C278,162 240,148 200,145 Z" fill="url(#g1BodyGrad)" stroke="#cbd5e1" stroke-width="3" stroke-linejoin="round" />
+    \<div\>
 
-                <g id="g1-slot-vessels" class="drop-zone organ-interactive" data-organ="vessels" onclick="G1.handleSlotClick('vessels')">
-                  <g class="slot-placeholder">
-                    <path d="M174,130 L174,365 M186,130 L186,365 M174,185 L100,250 M186,185 L260,250 M174,365 L135,470 M186,365 L225,470" stroke="#94a3b8" stroke-width="5" stroke-dasharray="6,6" stroke-linecap="round" fill="none" />
-                  </g>
-                  <g class="slot-filled hidden">
-                    <path d="M174,115 L174,365 M174,175 L82,275 M174,240 L135,240 M174,300 L145,300 M174,365 L128,485" stroke="#ef4444" stroke-width="5.5" stroke-linecap="round" fill="none" />
-                    <path d="M186,115 L186,365 M186,182 L278,275 M186,245 L225,245 M186,305 L215,305 M186,365 L232,485" stroke="#3b82f6" stroke-width="5.5" stroke-linecap="round" fill="none" />
-                  </g>
-                </g>
+      \<h1 class="text-lg sm:text-xl font-bold text-white leading-tight"\>Vücudumuzdaki Sistemler\</h1\>
 
-                <g id="g1-slot-brain" class="drop-zone organ-interactive" data-organ="brain" onclick="G1.handleSlotClick('brain')">
-                  <g class="slot-placeholder">
-                    <path d="M152,65 C148,40 175,32 180,38 C185,32 212,40 208,65 C212,78 195,85 180,82 C165,85 148,78 152,65 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" />
-                  </g>
-                  <g class="slot-filled hidden">
-                    <path d="M150,65 C146,38 175,30 180,38 C185,30 214,38 210,65 C214,80 195,87 180,83 C165,87 146,80 150,65 Z" fill="#f472b6" stroke="#be185d" stroke-width="2.5" />
-                  </g>
-                </g>
+      \<p class="text-xs text-slate-400"\>7. Sınıf Fen Bilimleri • Sıralı Macera & Final Quizi\</p\>
 
-                <g id="g1-slot-lungs" class="drop-zone organ-interactive" data-organ="lungs" onclick="G1.handleSlotClick('lungs')">
-                  <g class="slot-placeholder">
-                    <path d="M172,168 C145,168 130,195 132,232 C134,245 155,245 172,238 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" />
-                    <path d="M188,168 C215,168 230,195 228,232 C226,245 205,245 188,238 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" />
-                  </g>
-                  <g class="slot-filled hidden">
-                    <rect x="176" y="132" width="8" height="42" rx="3" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5" />
-                    <path d="M173,166 C142,166 126,196 129,234 C131,247 156,247 173,239 Z" fill="#fb7185" fill-opacity="0.88" stroke="#e11d48" stroke-width="2" />
-                    <path d="M187,166 C218,166 234,196 231,234 C229,247 204,247 187,239 Z" fill="#fb7185" fill-opacity="0.88" stroke="#e11d48" stroke-width="2" />
-                  </g>
-                </g>
+    \</div\>
 
-                <g id="g1-slot-heart" class="drop-zone organ-interactive" data-organ="heart" onclick="G1.handleSlotClick('heart')">
-                  <g class="slot-placeholder">
-                    <path d="M182,196 C176,188 164,192 166,204 C168,215 182,226 186,228 C190,226 202,214 200,202 C198,190 186,188 182,196 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" />
-                  </g>
-                  <g class="slot-filled hidden">
-                    <path d="M183,195 C176,186 162,191 165,205 C168,217 183,229 188,231 C193,229 205,215 202,202 C199,189 187,187 183,195 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2" />
-                  </g>
-                </g>
+  \</div\>
 
-                <g id="g1-slot-liver" class="drop-zone organ-interactive" data-organ="liver" onclick="G1.handleSlotClick('liver')">
-                  <g class="slot-placeholder">
-                    <path d="M135,248 C155,244 185,246 192,254 C185,268 152,276 135,268 C131,262 131,252 135,248 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" />
-                  </g>
-                  <g class="slot-filled hidden">
-                    <path d="M133,247 C155,242 188,245 194,254 C186,270 150,279 133,270 C129,263 129,252 133,247 Z" fill="#9a3412" stroke="#431407" stroke-width="2" />
-                  </g>
-                </g>
+  \<nav class="flex flex-wrap items-center justify-center gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-700/80"\>
 
-                <g id="g1-slot-stomach" class="drop-zone organ-interactive" data-organ="stomach" onclick="G1.handleSlotClick('stomach')">
-                  <g class="slot-placeholder">
-                    <path d="M184,248 C205,244 224,256 220,274 C216,288 192,290 182,278 C178,272 180,256 184,248 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" />
-                  </g>
-                  <g class="slot-filled hidden">
-                    <path d="M184,247 C207,242 226,256 222,276 C217,291 190,292 180,279 C176,272 179,255 184,247 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2" />
-                  </g>
-                </g>
+    \<button id="pill-s1" onclick="Flow.goTo('s1')" class="stage-pill active px-3 py-1.5 rounded-xl text-xs font-extrabold border border-transparent"\>
 
-                <g id="g1-slot-kidneys" class="drop-zone organ-interactive" data-organ="kidneys" onclick="G1.handleSlotClick('kidneys')">
-                  <g class="slot-placeholder">
-                    <ellipse cx="152" cy="296" rx="10" ry="15" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" />
-                    <ellipse cx="208" cy="296" rx="10" ry="15" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" />
-                  </g>
-                  <g class="slot-filled hidden">
-                    <path d="M155,282 C142,282 139,310 155,310 C161,310 160,301 157,296 C160,291 161,282 155,282 Z" fill="#7e22ce" stroke="#3b0764" stroke-width="2" />
-                    <path d="M205,282 C218,282 221,310 205,310 C199,310 200,301 203,296 C200,291 199,282 205,282 Z" fill="#7e22ce" stroke="#3b0764" stroke-width="2" />
-                  </g>
-                </g>
+      1\. Organ Yapbozu
 
-                <g id="g1-slot-small-intestine" class="drop-zone organ-interactive" data-organ="small-intestine" onclick="G1.handleSlotClick('small-intestine')">
-                  <g class="slot-placeholder">
-                    <rect x="155" y="312" width="50" height="34" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" />
-                  </g>
-                  <g class="slot-filled hidden">
-                    <rect x="154" y="311" width="52" height="36" rx="13" fill="#fda4af" stroke="#be123c" stroke-width="2" />
-                  </g>
-                </g>
+    \</button\>
 
-                <g id="g1-slot-large-intestine" class="drop-zone organ-interactive" data-organ="large-intestine" onclick="G1.handleSlotClick('large-intestine')">
-                  <g class="slot-placeholder">
-                    <path d="M144,352 L144,308 L216,308 L216,352 L204,352 L204,318 L156,318 L156,352 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" />
-                  </g>
-                  <g class="slot-filled hidden">
-                    <path d="M142,354 L142,306 L218,306 L218,354 L205,354 L205,317 L155,317 L155,354 Z" fill="#d97706" stroke="#78350f" stroke-width="2" stroke-linejoin="round" />
-                  </g>
-                </g>
-              </svg>
-            </div>
-          </div>
+    \<button id="pill-s2" onclick="Flow.goTo('s2')" class="stage-pill locked px-3 py-1.5 rounded-xl text-xs font-extrabold border border-slate-700"\>
 
-          <!-- Sağ: Yapboz Parçaları veya Keşif Kartı -->
-          <div class="lg:col-span-6 flex flex-col gap-5">
-            <div id="g1-pieces-panel" class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-slate-200/80">
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-shapes text-indigo-500 mr-1.5"></i>Organ ve Damar Parçaları</h3>
-                <span class="text-xs font-semibold text-slate-500">Sürükle veya Tıkla</span>
-              </div>
-              <div id="g1-pieces-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
-            </div>
+      🔒 2. Süper Macera
 
-            <div id="g1-explore-panel" class="hidden flex-col gap-5 animate-pop-in">
-              <div class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-3xl p-5 shadow-md flex items-center justify-between">
-                <div>
-                  <span id="g1-explored-badge" class="bg-amber-400 text-slate-900 text-xs font-extrabold px-2.5 py-0.5 rounded-full">0 / 9 İncelendi</span>
-                  <h3 class="text-xl font-bold mt-1">Vücut Sistemleri Keşif Modu</h3>
-                  <p class="text-sm text-emerald-50">Parlayan organlara tıklayarak görevlerini öğren!</p>
-                </div>
-                <div class="text-3xl">🔬</div>
-              </div>
+    \</button\>
 
-              <div class="bg-white rounded-3xl p-6 shadow-md border-2 border-indigo-100 min-h-[220px] flex flex-col justify-center">
-                <div id="g1-card-empty" class="text-center py-4">
-                  <p class="text-slate-600 font-semibold">Soldaki vücut modelinden veya aşağıdaki listeden bir organ seç.</p>
-                </div>
-                <div id="g1-card-content" class="hidden space-y-3">
-                  <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
-                    <div id="g1-card-icon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl text-white"></div>
-                    <div>
-                      <span id="g1-card-system" class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700"></span>
-                      <h4 id="g1-card-title" class="text-xl font-bold text-slate-800"></h4>
-                    </div>
-                  </div>
-                  <p id="g1-card-desc" class="text-slate-700 text-sm leading-relaxed font-medium"></p>
-                  <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs sm:text-sm text-amber-900 font-semibold">
-                    <b>Fen İpucu:</b> <span id="g1-card-tip"></span>
-                  </div>
-                </div>
-              </div>
+    \<button id="pill-s3" onclick="Flow.goTo('s3')" class="stage-pill locked px-3 py-1.5 rounded-xl text-xs font-extrabold border border-slate-700"\>
 
-              <div id="g1-quick-pills" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap gap-1.5"></div>
+      🔒 3. Ateş vs Su
 
-              <button onclick="G1.startQuiz()" class="btn-game w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-display text-lg font-bold flex items-center justify-center gap-2">
-                <span>İleri: 20 Soruluk Quiz'e Geç</span>
-                <i class="fa-solid fa-arrow-right"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+    \</button\>
 
-      <!-- 20 Soruluk Quiz Alanı -->
-      <div id="g1-quiz-container" class="hidden animate-pop-in">
-        <div class="bg-white rounded-3xl p-5 shadow-sm border border-indigo-100 mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h3 class="text-xl font-bold text-slate-800">20 Soruluk Sistemler Quizi</h3>
-            <p class="text-sm text-slate-600">Soruları yanıtla ve kontrol et; yanlışlarını telafi turunda tekrar çöz.</p>
-          </div>
-          <div class="flex items-center gap-3">
-            <button onclick="G1.backToExplore()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200">Keşife Dön</button>
-            <div class="bg-purple-50 px-4 py-2 rounded-2xl border border-purple-100 text-center">
-              <span class="block text-[10px] font-bold uppercase text-purple-400">Cevaplanan</span>
-              <span id="g1-quiz-counter" class="text-base font-extrabold text-purple-700">0 / 20</span>
-            </div>
-          </div>
-        </div>
+    \<button id="pill-s4" onclick="Flow.goTo('s4')" class="stage-pill locked px-3 py-1.5 rounded-xl text-xs font-extrabold border border-slate-700"\>
 
-        <div id="g1-quiz-results" class="hidden mb-6 bg-white rounded-3xl p-6 shadow-md border-2 border-indigo-200">
-          <div class="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h4 id="g1-result-title" class="text-2xl font-bold text-slate-800">Sonuçlar</h4>
-              <p id="g1-result-sub" class="text-sm text-slate-600 mt-1"></p>
-            </div>
-            <div class="flex gap-3">
-              <div class="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-2xl text-center">
-                <span class="block text-xs font-bold text-emerald-600">Doğru</span>
-                <span id="g1-score-c" class="text-xl font-extrabold text-emerald-700">0</span>
-              </div>
-              <div class="bg-rose-50 border border-rose-200 px-4 py-2 rounded-2xl text-center">
-                <span class="block text-xs font-bold text-rose-600">Yanlış</span>
-                <span id="g1-score-w" class="text-xl font-extrabold text-rose-700">0</span>
-              </div>
-              <div class="bg-indigo-50 border border-indigo-200 px-4 py-2 rounded-2xl text-center">
-                <span class="block text-xs font-bold text-indigo-600">Başarı</span>
-                <span id="g1-score-p" class="text-xl font-extrabold text-indigo-700">%0</span>
-              </div>
-            </div>
-          </div>
-          <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap justify-end gap-3">
-            <button id="g1-btn-retry" onclick="G1.retryWrong()" class="hidden btn-game py-3 px-5 rounded-2xl bg-amber-500 text-white font-bold text-sm">Yanlış Soruları Tekrar Çöz</button>
-            <button onclick="switchGame('g2')" class="btn-game py-3 px-5 rounded-2xl bg-emerald-600 text-white font-bold text-sm">2. Oyuna Geç: Süper Macera →</button>
-            <button onclick="G1.resetAll()" class="btn-game py-3 px-5 rounded-2xl bg-slate-800 text-white font-bold text-sm">Bölümü Sıfırla</button>
-          </div>
-        </div>
+      🔒 4. Final Quiz
 
-        <div id="g1-questions-list" class="space-y-4"></div>
+    \</button\>
 
-        <div id="g1-submit-area" class="mt-8 flex flex-col items-center">
-          <button onclick="G1.evaluate()" class="btn-game w-full max-w-md py-4 px-8 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-display text-xl font-bold">
-            <i class="fa-solid fa-check-double mr-2"></i>Kontrol Et
-          </button>
-        </div>
-      </div>
-    </section>
+  \</nav\>
 
-    <!-- ===================================================================== -->
-    <!-- BÖLÜM 2: SÜPER DOLAŞIM MACERASI (mario_oyun.html)                    -->
-    <!-- ===================================================================== -->
-    <section id="game-2-section" class="hidden animate-pop-in">
-      <div class="arcade-stage-card">
-        <div class="text-center mb-3">
-          <span class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">Bölüm 2 • Platform Macerası</span>
-          <h2 class="text-2xl font-bold text-amber-400 mt-1.5">🍄 Süper Dolaşım Macerası</h2>
-          <p class="text-sm text-slate-300">⬅️ Sol / ➡️ Sağ ok tuşlarıyla yürü, ⬆️ Yukarı ok (veya Boşluk) tuşuyla zıpla! 3 engeli bil, bayrağa ulaş!</p>
-        </div>
+\</div\>
 
-        <div class="arcade-canvas-wrap">
-          <canvas id="g2-canvas" width="820" height="420"></canvas>
+</header>
 
-          <div class="arcade-modal" id="g2-modal">
-            <div class="arcade-qbox">
-              <span id="g2-q-badge" class="inline-block bg-rose-600 text-white text-xs font-extrabold px-3 py-1 rounded-full mb-2">ENGEL</span>
-              <h3 id="g2-q-title" class="text-lg font-bold text-slate-900 mb-3"></h3>
-              <div id="g2-q-options" class="flex flex-col gap-2.5"></div>
-            </div>
-          </div>
+<div id="shared-toast" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-          <div class="arcade-end" id="g2-end">
-            <h3 id="g2-end-title" class="text-3xl font-bold mb-2"></h3>
-            <p id="g2-end-desc" class="text-slate-200 max-w-md mb-5"></p>
-            <div class="flex flex-wrap gap-3 justify-center">
-              <button onclick="G2.reset()" class="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm cursor-pointer">🔄 Yeniden Oyna</button>
-              <button onclick="switchGame('g3')" class="px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-sm cursor-pointer">3. Oyuna Geç: Ateş vs Su →</button>
-            </div>
-          </div>
-        </div>
+<main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
 
-        <div class="mt-4 flex flex-wrap gap-2.5 justify-center items-center">
-          <button id="g2-left" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm cursor-pointer">⬅️ Geri</button>
-          <button id="g2-jump" class="px-4 py-2.5 rounded-xl bg-sky-400 text-slate-950 font-extrabold text-sm cursor-pointer">⬆️ Zıpla</button>
-          <button id="g2-right" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm cursor-pointer">➡️ İleri</button>
-          <button onclick="G2.reset()" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm cursor-pointer">🔄 Baştan Başla</button>
-        </div>
-      </div>
-    </section>
+\<!-- ===================================================================== --\>
 
-    <!-- ===================================================================== -->
-    <!-- BÖLÜM 3: ATEŞ VE SU: DOLAŞIM YARIŞI (ates_su.html)                   -->
-    <!-- ===================================================================== -->
-    <section id="game-3-section" class="hidden animate-pop-in">
-      <div class="arcade-stage-card">
-        <div class="text-center mb-3">
-          <span class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30">Bölüm 3 • İki Kişilik / Çift Karakter Yarışı</span>
-          <h2 class="text-2xl font-bold text-amber-400 mt-1.5">🔥 Ateş vs 💧 Su: Dolaşım Yarışı</h2>
-          <p class="text-sm text-slate-300"><b>Ateş:</b> A / D / W &nbsp;|&nbsp; <b>Su:</b> ⬅️ / ➡️ / ⬆️ — Bilirsen puan senin, bilmezsen rakibin!</p>
-        </div>
+\<!-- AŞAMA 1: ORGAN YERLEŞTİRME YAPBOZU & KEŞİF MODU                      --\>
 
-        <div class="flex gap-4 justify-center flex-wrap mb-3">
-          <div id="g3-fire-score" class="px-4 py-2 rounded-xl font-extrabold text-sm bg-rose-500/20 border border-rose-500 text-rose-200">🔥 ATEŞ PUANI: 0</div>
-          <div id="g3-water-score" class="px-4 py-2 rounded-xl font-extrabold text-sm bg-blue-500/20 border border-blue-500 text-blue-200">💧 SU PUANI: 0</div>
-        </div>
+\<!-- ===================================================================== --\>
 
-        <div class="arcade-canvas-wrap">
-          <canvas id="g3-canvas" width="860" height="410"></canvas>
-          <div id="g3-toast" class="hidden absolute top-3.5 left-1/2 -translate-x-1/2 bg-slate-900/95 border-2 border-amber-400 text-white px-4 py-2 rounded-full font-bold text-xs sm:text-sm z-20 whitespace-nowrap"></div>
+\<section id="stage-s1" class="text-slate-800 animate-pop-in"\>
 
-          <div class="arcade-modal" id="g3-modal">
-            <div class="arcade-qbox">
-              <div class="flex justify-between items-center gap-2 mb-2 flex-wrap">
-                <span id="g3-q-badge" class="bg-slate-900 text-amber-400 text-xs font-extrabold px-3 py-1 rounded-full">ENGEL</span>
-                <span id="g3-q-turn" class="text-xs font-extrabold px-3 py-1 rounded-full">Sıra</span>
-              </div>
-              <h3 id="g3-q-title" class="text-lg font-bold text-slate-900 mb-3"></h3>
-              <div id="g3-q-options" class="flex flex-col gap-2.5"></div>
-            </div>
-          </div>
+  \<div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-indigo-100 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4"\>
 
-          <div class="arcade-end" id="g3-end">
-            <h3 id="g3-end-title" class="text-3xl font-bold mb-2"></h3>
-            <p id="g3-end-desc" class="text-slate-200 max-w-md mb-5"></p>
-            <div class="flex flex-wrap gap-3 justify-center">
-              <button onclick="G3.reset()" class="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm cursor-pointer">🔄 Yeni Yarış Başlat</button>
-              <button onclick="switchGame('g1')" class="px-5 py-2.5 rounded-xl bg-indigo-500 text-white font-extrabold text-sm cursor-pointer">1. Bölüme Dön</button>
-            </div>
-          </div>
-        </div>
+    \<div class="flex items-center gap-3.5"\>
 
-        <div class="mt-4 flex flex-wrap gap-4 justify-center items-center">
-          <div class="flex items-center gap-1.5 bg-slate-900 px-3 py-2 rounded-xl border border-slate-700">
-            <span class="text-xs font-extrabold text-rose-300 mr-1">🔥 ATEŞ:</span>
-            <button id="g3-f-left" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs cursor-pointer">⬅️ A</button>
-            <button id="g3-f-jump" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs cursor-pointer">⬆️ W</button>
-            <button id="g3-f-right" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs cursor-pointer">➡️ D</button>
-          </div>
+      \<div id="s1-banner-icon" class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl shrink-0"\>
 
-          <button onclick="G3.reset()" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer">🔄 Baştan Başla</button>
+        \<i class="fa-solid fa-puzzle-piece"\>\</i\>
 
-          <div class="flex items-center gap-1.5 bg-slate-900 px-3 py-2 rounded-xl border border-slate-700">
-            <span class="text-xs font-extrabold text-blue-300 mr-1">💧 SU:</span>
-            <button id="g3-w-left" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-xs cursor-pointer">⬅️</button>
-            <button id="g3-w-jump" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-xs cursor-pointer">⬆️</button>
-            <button id="g3-w-right" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-xs cursor-pointer">➡️</button>
-          </div>
-        </div>
-      </div>
-    </section>
+      \</div\>
 
-  </main>
+      \<div\>
 
-  <script>
-    // =========================================================================
-    // ORTAK HUB KONTROLÜ
-    // =========================================================================
-    let activeGameKey = 'g1';
+        \<span class="text-\[11px\] font-extrabold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full"\>1. Aşama\</span\>
 
-    function showSharedToast(msg, type = 'info') {
-      const wrap = document.getElementById('shared-toast');
-      const el = document.createElement('div');
-      const colors = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-        warning: 'bg-amber-500 text-slate-950',
-        info: 'bg-indigo-600 text-white'
-      };
-      el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl shadow-lg text-xs sm:text-sm font-bold animate-pop-in`;
-      el.textContent = msg;
-      wrap.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2400);
+        \<h2 id="s1-banner-title" class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5"\>Organ ve Damar Yapbozunu Tamamla!\</h2\>
+
+        \<p id="s1-banner-desc" class="text-sm text-slate-600"\>Parçaları sürükle veya tıklayıp vücuttaki doğru yuvasına yerleştir.\</p\>
+
+      \</div\>
+
+    \</div\>
+
+    \<div class="flex items-center gap-3 shrink-0"\>
+
+      \<div class="bg-indigo-50 px-4 py-2 rounded-2xl border border-indigo-100 text-center"\>
+
+        \<span class="block text-\[10px\] font-bold uppercase text-indigo-400" id="s1-progress-label"\>Yerleştirilen\</span\>
+
+        \<span class="text-lg font-extrabold text-indigo-700" id="s1-progress-counter"\>0 / 9\</span\>
+
+      \</div\>
+
+      \<button id="s1-btn-auto" onclick="S1.autoComplete()" class="text-xs font-bold text-slate-500 hover:text-indigo-600 px-3 py-2 rounded-xl border border-slate-200 bg-white transition"\>
+
+        \<i class="fa-solid fa-wand-magic-sparkles mr-1"\>\</i\>Tamamla
+
+      \</button\>
+
+    \</div\>
+
+  \</div\>
+
+  \<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"\>
+
+    \<div class="lg:col-span-6 bg-white rounded-3xl p-4 sm:p-6 shadow-md border border-slate-200/80 flex flex-col items-center"\>
+
+      \<div class="w-full flex justify-between items-center mb-2"\>
+
+        \<span class="text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-3 py-1 rounded-full"\>
+
+          \<i class="fa-solid fa-person mr-1 text-indigo-500"\>\</i\> İnsan Vücudu Modeli
+
+        \</span\>
+
+        \<span id="s1-explore-badge" class="hidden text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full animate-bounce"\>
+
+          \<i class="fa-solid fa-hand-pointer mr-1"\>\</i\> Organlara Tıkla!
+
+        \</span\>
+
+      \</div\>
+
+      \<div class="w-full max-w-\[350px\] mx-auto"\>
+
+        \<svg id="s1-human-svg" viewBox="0 0 360 540" class="w-full h-auto drop-shadow-sm"\>
+
+          \<defs\>
+
+            \<linearGradient id="s1BodyGrad" x1="0%" y1="0%" x2="0%" y2="100%"\>
+
+              \<stop offset="0%" stop-color="#fde68a" stop-opacity="0.45" /\>
+
+              \<stop offset="100%" stop-color="#fed7aa" stop-opacity="0.55" /\>
+
+            \</linearGradient\>
+
+          \</defs\>
+
+          \<path d="M180,22 C148,22 132,48 135,82 C137,104 148,118 160,124 L160,145 L200,145 L200,124 C212,118 223,104 225,82 C228,48 212,22 180,22 Z" fill="url(#s1BodyGrad)" stroke="#cbd5e1" stroke-width="3" /\>
+
+          \<path d="M160,145 C120,148 82,162 65,195 L32,315 C28,328 44,335 52,322 L88,220 L95,355 L105,515 C106,528 135,528 138,515 L172,380 L188,380 L222,515 C225,528 254,528 255,515 L265,355 L272,220 L308,322 C316,335 332,328 328,315 L295,195 C278,162 240,148 200,145 Z" fill="url(#s1BodyGrad)" stroke="#cbd5e1" stroke-width="3" stroke-linejoin="round" /\>
+
+          \<g id="s1-slot-vessels" class="drop-zone organ-interactive" data-organ="vessels" onclick="S1.handleSlotClick('vessels')"\>
+
+            \<g class="slot-placeholder"\>
+
+              \<path d="M174,130 L174,365 M186,130 L186,365 M174,185 L100,250 M186,185 L260,250 M174,365 L135,470 M186,365 L225,470" stroke="#94a3b8" stroke-width="5" stroke-dasharray="6,6" stroke-linecap="round" fill="none" /\>
+
+            \</g\>
+
+            \<g class="slot-filled hidden"\>
+
+              \<path d="M174,115 L174,365 M174,175 L82,275 M174,240 L135,240 M174,300 L145,300 M174,365 L128,485" stroke="#ef4444" stroke-width="5.5" stroke-linecap="round" fill="none" /\>
+
+              \<path d="M186,115 L186,365 M186,182 L278,275 M186,245 L225,245 M186,305 L215,305 M186,365 L232,485" stroke="#3b82f6" stroke-width="5.5" stroke-linecap="round" fill="none" /\>
+
+            \</g\>
+
+          \</g\>
+
+          \<g id="s1-slot-brain" class="drop-zone organ-interactive" data-organ="brain" onclick="S1.handleSlotClick('brain')"\>
+
+            \<g class="slot-placeholder"\>
+
+              \<path d="M152,65 C148,40 175,32 180,38 C185,32 212,40 208,65 C212,78 195,85 180,82 C165,85 148,78 152,65 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" /\>
+
+            \</g\>
+
+            \<g class="slot-filled hidden"\>
+
+              \<path d="M150,65 C146,38 175,30 180,38 C185,30 214,38 210,65 C214,80 195,87 180,83 C165,87 146,80 150,65 Z" fill="#f472b6" stroke="#be185d" stroke-width="2.5" /\>
+
+            \</g\>
+
+          \</g\>
+
+          \<g id="s1-slot-lungs" class="drop-zone organ-interactive" data-organ="lungs" onclick="S1.handleSlotClick('lungs')"\>
+
+            \<g class="slot-placeholder"\>
+
+              \<path d="M172,168 C145,168 130,195 132,232 C134,245 155,245 172,238 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" /\>
+
+              \<path d="M188,168 C215,168 230,195 228,232 C226,245 205,245 188,238 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" /\>
+
+            \</g\>
+
+            \<g class="slot-filled hidden"\>
+
+              \<rect x="176" y="132" width="8" height="42" rx="3" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5" /\>
+
+              \<path d="M173,166 C142,166 126,196 129,234 C131,247 156,247 173,239 Z" fill="#fb7185" fill-opacity="0.88" stroke="#e11d48" stroke-width="2" /\>
+
+              \<path d="M187,166 C218,166 234,196 231,234 C229,247 204,247 187,239 Z" fill="#fb7185" fill-opacity="0.88" stroke="#e11d48" stroke-width="2" /\>
+
+            \</g\>
+
+          \</g\>
+
+          \<g id="s1-slot-heart" class="drop-zone organ-interactive" data-organ="heart" onclick="S1.handleSlotClick('heart')"\>
+
+            \<g class="slot-placeholder"\>
+
+              \<path d="M182,196 C176,188 164,192 166,204 C168,215 182,226 186,228 C190,226 202,214 200,202 C198,190 186,188 182,196 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" /\>
+
+            \</g\>
+
+            \<g class="slot-filled hidden"\>
+
+              \<path d="M183,195 C176,186 162,191 165,205 C168,217 183,229 188,231 C193,229 205,215 202,202 C199,189 187,187 183,195 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2" /\>
+
+            \</g\>
+
+          \</g\>
+
+          \<g id="s1-slot-liver" class="drop-zone organ-interactive" data-organ="liver" onclick="S1.handleSlotClick('liver')"\>
+
+            \<g class="slot-placeholder"\>
+
+              \<path d="M135,248 C155,244 185,246 192,254 C185,268 152,276 135,268 C131,262 131,252 135,248 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" /\>
+
+            \</g\>
+
+            \<g class="slot-filled hidden"\>
+
+              \<path d="M133,247 C155,242 188,245 194,254 C186,270 150,279 133,270 C129,263 129,252 133,247 Z" fill="#9a3412" stroke="#431407" stroke-width="2" /\>
+
+            \</g\>
+
+          \</g\>
+
+          \<g id="s1-slot-stomach" class="drop-zone organ-interactive" data-organ="stomach" onclick="S1.handleSlotClick('stomach')"\>
+
+            \<g class="slot-placeholder"\>
+
+              \<path d="M184,248 C205,244 224,256 220,274 C216,288 192,290 182,278 C178,272 180,256 184,248 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" /\>
+
+            \</g\>
+
+            \<g class="slot-filled hidden"\>
+
+              \<path d="M184,247 C207,242 226,256 222,276 C217,291 190,292 180,279 C176,272 179,255 184,247 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2" /\>
+
+            \</g\>
+
+          \</g\>
+
+          \<g id="s1-slot-kidneys" class="drop-zone organ-interactive" data-organ="kidneys" onclick="S1.handleSlotClick('kidneys')"\>
+
+            \<g class="slot-placeholder"\>
+
+              \<ellipse cx="152" cy="296" rx="10" ry="15" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" /\>
+
+              \<ellipse cx="208" cy="296" rx="10" ry="15" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" /\>
+
+            \</g\>
+
+            \<g class="slot-filled hidden"\>
+
+              \<path d="M155,282 C142,282 139,310 155,310 C161,310 160,301 157,296 C160,291 161,282 155,282 Z" fill="#7e22ce" stroke="#3b0764" stroke-width="2" /\>
+
+              \<path d="M205,282 C218,282 221,310 205,310 C199,310 200,301 203,296 C200,291 199,282 205,282 Z" fill="#7e22ce" stroke="#3b0764" stroke-width="2" /\>
+
+            \</g\>
+
+          \</g\>
+
+          \<g id="s1-slot-small-intestine" class="drop-zone organ-interactive" data-organ="small-intestine" onclick="S1.handleSlotClick('small-intestine')"\>
+
+            \<g class="slot-placeholder"\>
+
+              \<rect x="155" y="312" width="50" height="34" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" /\>
+
+            \</g\>
+
+            \<g class="slot-filled hidden"\>
+
+              \<rect x="154" y="311" width="52" height="36" rx="13" fill="#fda4af" stroke="#be123c" stroke-width="2" /\>
+
+            \</g\>
+
+          \</g\>
+
+          \<g id="s1-slot-large-intestine" class="drop-zone organ-interactive" data-organ="large-intestine" onclick="S1.handleSlotClick('large-intestine')"\>
+
+            \<g class="slot-placeholder"\>
+
+              \<path d="M144,352 L144,308 L216,308 L216,352 L204,352 L204,318 L156,318 L156,352 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" /\>
+
+            \</g\>
+
+            \<g class="slot-filled hidden"\>
+
+              \<path d="M142,354 L142,306 L218,306 L218,354 L205,354 L205,317 L155,317 L155,354 Z" fill="#d97706" stroke="#78350f" stroke-width="2" stroke-linejoin="round" /\>
+
+            \</g\>
+
+          \</g\>
+
+        \</svg\>
+
+      \</div\>
+
+    \</div\>
+
+    \<div class="lg:col-span-6 flex flex-col gap-5"\>
+
+      \<div id="s1-pieces-panel" class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-slate-200/80"\>
+
+        \<div class="flex items-center justify-between mb-4"\>
+
+          \<h3 class="text-lg font-bold text-slate-800"\>\<i class="fa-solid fa-shapes text-indigo-500 mr-1.5"\>\</i\>Organ ve Damar Parçaları\</h3\>
+
+          \<span class="text-xs font-semibold text-slate-500"\>Sürükle veya Tıkla\</span\>
+
+        \</div\>
+
+        \<div id="s1-pieces-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"\>\</div\>
+
+      \</div\>
+
+      \<div id="s1-explore-panel" class="hidden flex-col gap-5 animate-pop-in"\>
+
+        \<div class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-3xl p-5 shadow-md flex items-center justify-between"\>
+
+          \<div\>
+
+            \<span id="s1-explored-badge" class="bg-amber-400 text-slate-900 text-xs font-extrabold px-2.5 py-0.5 rounded-full"\>0 / 9 İncelendi\</span\>
+
+            \<h3 class="text-xl font-bold mt-1"\>Organlar Yerleşti! Keşfet ve 2. Oyuna Geç\</h3\>
+
+            \<p class="text-sm text-emerald-50"\>Organ görevlerine göz atabilir veya hemen 2. oyuna geçebilirsin.\</p\>
+
+          \</div\>
+
+          \<div class="text-3xl"\>🔬\</div\>
+
+        \</div\>
+
+        \<div class="bg-white rounded-3xl p-6 shadow-md border-2 border-indigo-100 min-h-\[210px\] flex flex-col justify-center"\>
+
+          \<div id="s1-card-empty" class="text-center py-4"\>
+
+            \<p class="text-slate-600 font-semibold"\>Soldaki vücut modelinden veya aşağıdaki listeden bir organ seç.\</p\>
+
+          \</div\>
+
+          \<div id="s1-card-content" class="hidden space-y-3"\>
+
+            \<div class="flex items-center gap-3 border-b border-slate-100 pb-3"\>
+
+              \<div id="s1-card-icon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl text-white"\>\</div\>
+
+              \<div\>
+
+                \<span id="s1-card-system" class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700"\>\</span\>
+
+                \<h4 id="s1-card-title" class="text-xl font-bold text-slate-800"\>\</h4\>
+
+              \</div\>
+
+            \</div\>
+
+            \<p id="s1-card-desc" class="text-slate-700 text-sm leading-relaxed font-medium"\>\</p\>
+
+            \<div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs sm:text-sm text-amber-900 font-semibold"\>
+
+              \<b\>Fen İpucu:\</b\> \<span id="s1-card-tip"\>\</span\>
+
+            \</div\>
+
+          \</div\>
+
+        \</div\>
+
+        \<div id="s1-quick-pills" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap gap-1.5"\>\</div\>
+
+        \<button onclick="Flow.completeStage1()" class="btn-game w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-display text-lg font-bold flex items-center justify-center gap-2"\>
+
+          \<span\>2. Oyuna Geç: Süper Dolaşım Macerası\</span\>
+
+          \<i class="fa-solid fa-arrow-right"\>\</i\>
+
+        \</button\>
+
+      \</div\>
+
+    \</div\>
+
+  \</div\>
+
+\</section\>
+
+\<!-- ===================================================================== --\>
+
+\<!-- AŞAMA 2: SÜPER DOLAŞIM MACERASI                                       --\>
+
+\<!-- ===================================================================== --\>
+
+\<section id="stage-s2" class="hidden animate-pop-in"\>
+
+  \<div class="arcade-stage-card"\>
+
+    \<div class="text-center mb-3"\>
+
+      \<span class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30"\>2. Aşama • Platform Macerası\</span\>
+
+      \<h2 class="text-2xl font-bold text-amber-400 mt-1.5"\>🍄 Süper Dolaşım Macerası\</h2\>
+
+      \<p class="text-sm text-slate-300"\>⬅️ Sol / ➡️ Sağ ok tuşlarıyla yürü, ⬆️ Yukarı ok (veya Boşluk) tuşuyla zıpla! 3 engeli bil, bayrağa ulaş!\</p\>
+
+    \</div\>
+
+    \<div class="arcade-canvas-wrap"\>
+
+      \<canvas id="s2-canvas" width="820" height="420"\>\</canvas\>
+
+      \<div class="arcade-modal" id="s2-modal"\>
+
+        \<div class="arcade-qbox"\>
+
+          \<span id="s2-q-badge" class="inline-block bg-rose-600 text-white text-xs font-extrabold px-3 py-1 rounded-full mb-2"\>ENGEL\</span\>
+
+          \<h3 id="s2-q-title" class="text-lg font-bold text-slate-900 mb-3"\>\</h3\>
+
+          \<div id="s2-q-options" class="flex flex-col gap-2.5"\>\</div\>
+
+        \</div\>
+
+      \</div\>
+
+      \<div class="arcade-end" id="s2-end"\>
+
+        \<h3 id="s2-end-title" class="text-3xl font-bold mb-2"\>\</h3\>
+
+        \<p id="s2-end-desc" class="text-slate-200 max-w-md mb-5"\>\</p\>
+
+        \<div class="flex flex-wrap gap-3 justify-center"\>
+
+          \<button id="s2-btn-next" onclick="Flow.completeStage2()" class="hidden px-6 py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm cursor-pointer"\>
+
+            3\. Oyuna Geç: Ateş vs Su Yarışı →
+
+          \</button\>
+
+          \<button onclick="S2.reset()" class="px-5 py-3 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm cursor-pointer"\>
+
+            🔄 Yeniden Oyna
+
+          \</button\>
+
+        \</div\>
+
+      \</div\>
+
+    \</div\>
+
+    \<div class="mt-4 flex flex-wrap gap-2.5 justify-center items-center"\>
+
+      \<button id="s2-left" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm cursor-pointer"\>⬅️ Geri\</button\>
+
+      \<button id="s2-jump" class="px-4 py-2.5 rounded-xl bg-sky-400 text-slate-950 font-extrabold text-sm cursor-pointer"\>⬆️ Zıpla\</button\>
+
+      \<button id="s2-right" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm cursor-pointer"\>➡️ İleri\</button\>
+
+      \<button onclick="S2.reset()" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm cursor-pointer"\>🔄 Baştan Başla\</button\>
+
+    \</div\>
+
+  \</div\>
+
+\</section\>
+
+\<!-- ===================================================================== --\>
+
+\<!-- AŞAMA 3: ATEŞ VE SU: DOLAŞIM YARIŞI                                   --\>
+
+\<!-- ===================================================================== --\>
+
+\<section id="stage-s3" class="hidden animate-pop-in"\>
+
+  \<div class="arcade-stage-card"\>
+
+    \<div class="text-center mb-3"\>
+
+      \<span class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30"\>3. Aşama • Dolaşım Yarışı\</span\>
+
+      \<h2 class="text-2xl font-bold text-amber-400 mt-1.5"\>🔥 Ateş vs 💧 Su: Dolaşım Yarışı\</h2\>
+
+      \<p class="text-sm text-slate-300"\>\<b\>Ateş:\</b\> A / D / W &nbsp;|&nbsp; \<b\>Su:\</b\> ⬅️ / ➡️ / ⬆️ — Yarışı bitirince final quizine geç!\</p\>
+
+    \</div\>
+
+    \<div class="flex gap-4 justify-center flex-wrap mb-3"\>
+
+      \<div id="s3-fire-score" class="px-4 py-2 rounded-xl font-extrabold text-sm bg-rose-500/20 border border-rose-500 text-rose-200"\>🔥 ATEŞ PUANI: 0\</div\>
+
+      \<div id="s3-water-score" class="px-4 py-2 rounded-xl font-extrabold text-sm bg-blue-500/20 border border-blue-500 text-blue-200"\>💧 SU PUANI: 0\</div\>
+
+    \</div\>
+
+    \<div class="arcade-canvas-wrap"\>
+
+      \<canvas id="s3-canvas" width="860" height="410"\>\</canvas\>
+
+      \<div id="s3-toast" class="hidden absolute top-3.5 left-1/2 -translate-x-1/2 bg-slate-900/95 border-2 border-amber-400 text-white px-4 py-2 rounded-full font-bold text-xs sm:text-sm z-20 whitespace-nowrap"\>\</div\>
+
+      \<div class="arcade-modal" id="s3-modal"\>
+
+        \<div class="arcade-qbox"\>
+
+          \<div class="flex justify-between items-center gap-2 mb-2 flex-wrap"\>
+
+            \<span id="s3-q-badge" class="bg-slate-900 text-amber-400 text-xs font-extrabold px-3 py-1 rounded-full"\>ENGEL\</span\>
+
+            \<span id="s3-q-turn" class="text-xs font-extrabold px-3 py-1 rounded-full"\>Sıra\</span\>
+
+          \</div\>
+
+          \<h3 id="s3-q-title" class="text-lg font-bold text-slate-900 mb-3"\>\</h3\>
+
+          \<div id="s3-q-options" class="flex flex-col gap-2.5"\>\</div\>
+
+        \</div\>
+
+      \</div\>
+
+      \<div class="arcade-end" id="s3-end"\>
+
+        \<h3 id="s3-end-title" class="text-3xl font-bold mb-2"\>\</h3\>
+
+        \<p id="s3-end-desc" class="text-slate-200 max-w-md mb-5"\>\</p\>
+
+        \<div class="flex flex-wrap gap-3 justify-center"\>
+
+          \<button onclick="Flow.completeStage3()" class="px-6 py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm cursor-pointer"\>
+
+            Son Aşamaya Geç: 20 Soruluk Quiz →
+
+          \</button\>
+
+          \<button onclick="S3.reset()" class="px-5 py-3 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm cursor-pointer"\>
+
+            🔄 Yeni Yarış Başlat
+
+          \</button\>
+
+        \</div\>
+
+      \</div\>
+
+    \</div\>
+
+    \<div class="mt-4 flex flex-wrap gap-4 justify-center items-center"\>
+
+      \<div class="flex items-center gap-1.5 bg-slate-900 px-3 py-2 rounded-xl border border-slate-700"\>
+
+        \<span class="text-xs font-extrabold text-rose-300 mr-1"\>🔥 ATEŞ:\</span\>
+
+        \<button id="s3-f-left" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs cursor-pointer"\>⬅️ A\</button\>
+
+        \<button id="s3-f-jump" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs cursor-pointer"\>⬆️ W\</button\>
+
+        \<button id="s3-f-right" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs cursor-pointer"\>➡️ D\</button\>
+
+      \</div\>
+
+      \<button onclick="S3.reset()" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer"\>🔄 Baştan Başla\</button\>
+
+      \<div class="flex items-center gap-1.5 bg-slate-900 px-3 py-2 rounded-xl border border-slate-700"\>
+
+        \<span class="text-xs font-extrabold text-blue-300 mr-1"\>💧 SU:\</span\>
+
+        \<button id="s3-w-left" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-xs cursor-pointer"\>⬅️\</button\>
+
+        \<button id="s3-w-jump" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-xs cursor-pointer"\>⬆️\</button\>
+
+        \<button id="s3-w-right" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-xs cursor-pointer"\>➡️\</button\>
+
+      \</div\>
+
+    \</div\>
+
+  \</div\>
+
+\</section\>
+
+\<!-- ===================================================================== --\>
+
+\<!-- AŞAMA 4 (SON): 20 SORULUK FİNAL QUİZİ                                  --\>
+
+\<!-- ===================================================================== --\>
+
+\<section id="stage-s4" class="hidden text-slate-800 animate-pop-in"\>
+
+  \<div class="bg-white rounded-3xl p-5 shadow-md border border-indigo-100 mb-6 flex flex-wrap items-center justify-between gap-4"\>
+
+    \<div\>
+
+      \<span class="text-xs font-extrabold uppercase tracking-wider text-purple-600 bg-purple-50 px-3 py-1 rounded-full"\>4. Aşama • Final Değerlendirme\</span\>
+
+      \<h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1"\>20 Soruluk Vücudumuzdaki Sistemler Quizi\</h2\>
+
+      \<p class="text-sm text-slate-600"\>Tüm oyunları tamamladın! Şimdi soruları çöz, kontrol et ve macerayı bitir.\</p\>
+
+    \</div\>
+
+    \<div class="bg-purple-50 px-4 py-2 rounded-2xl border border-purple-100 text-center"\>
+
+      \<span class="block text-\[10px\] font-bold uppercase text-purple-400"\>Cevaplanan\</span\>
+
+      \<span id="s4-quiz-counter" class="text-lg font-extrabold text-purple-700"\>0 / 20\</span\>
+
+    \</div\>
+
+  \</div\>
+
+  \<div id="s4-quiz-results" class="hidden mb-6 bg-white rounded-3xl p-6 shadow-md border-2 border-indigo-200"\>
+
+    \<div class="flex flex-wrap items-center justify-between gap-4"\>
+
+      \<div\>
+
+        \<h3 id="s4-result-title" class="text-2xl font-bold text-slate-800"\>Sonuçlar\</h3\>
+
+        \<p id="s4-result-sub" class="text-sm text-slate-600 mt-1"\>\</p\>
+
+      \</div\>
+
+      \<div class="flex gap-3"\>
+
+        \<div class="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-2xl text-center"\>
+
+          \<span class="block text-xs font-bold text-emerald-600"\>Doğru\</span\>
+
+          \<span id="s4-score-c" class="text-xl font-extrabold text-emerald-700"\>0\</span\>
+
+        \</div\>
+
+        \<div class="bg-rose-50 border border-rose-200 px-4 py-2 rounded-2xl text-center"\>
+
+          \<span class="block text-xs font-bold text-rose-600"\>Yanlış\</span\>
+
+          \<span id="s4-score-w" class="text-xl font-extrabold text-rose-700"\>0\</span\>
+
+        \</div\>
+
+        \<div class="bg-indigo-50 border border-indigo-200 px-4 py-2 rounded-2xl text-center"\>
+
+          \<span class="block text-xs font-bold text-indigo-600"\>Başarı\</span\>
+
+          \<span id="s4-score-p" class="text-xl font-extrabold text-indigo-700"\>%0\</span\>
+
+        \</div\>
+
+      \</div\>
+
+    \</div\>
+
+    \<div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap justify-end gap-3"\>
+
+      \<button id="s4-btn-retry" onclick="S4.retryWrong()" class="hidden btn-game py-3 px-5 rounded-2xl bg-amber-500 text-white font-bold text-sm"\>Yanlış Soruları Tekrar Çöz\</button\>
+
+      \<button onclick="Flow.restartWholeGame()" class="btn-game py-3 px-5 rounded-2xl bg-slate-900 text-white font-bold text-sm"\>🔄 Tüm Oyunu Baştan Başlat\</button\>
+
+    \</div\>
+
+  \</div\>
+
+  \<div id="s4-questions-list" class="space-y-4"\>\</div\>
+
+  \<div id="s4-submit-area" class="mt-8 flex flex-col items-center"\>
+
+    \<button onclick="S4.evaluate()" class="btn-game w-full max-w-md py-4 px-8 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-display text-xl font-bold"\>
+
+      \<i class="fa-solid fa-check-double mr-2"\>\</i\>Kontrol Et ve Bitir
+
+    \</button\>
+
+  \</div\>
+
+\</section\>
+
+</main>
+
+<script>
+
+// =========================================================================
+
+// SIRALI AKIŞ YÖNETİCİSİ (1 -\> 2 -\> 3 -\> 4)
+
+// =========================================================================
+
+const Flow = (() =\> {
+
+  const order = \['s1', 's2', 's3', 's4'\];
+
+  let current = 's1';
+
+  let unlockedIdx = 0;
+
+  let doneSet = new Set();
+
+  function toast(msg, type = 'info') {
+
+    const wrap = document.getElementById('shared-toast');
+
+    const el = document.createElement('div');
+
+    const map = {
+
+      success: 'bg-emerald-600 text-white',
+
+      error: 'bg-rose-600 text-white',
+
+      warning: 'bg-amber-500 text-slate-950',
+
+      info: 'bg-indigo-600 text-white'
+
+    };
+
+    el.className = \`${map\[type\] || map.info} px-4 py-2.5 rounded-2xl shadow-lg text-xs sm:text-sm font-bold animate-pop-in\`;
+
+    el.textContent = msg;
+
+    wrap.appendChild(el);
+
+    setTimeout(() =\> { el.style.opacity = '0'; setTimeout(() =\> el.remove(), 250); }, 2400);
+
+  }
+
+  function refreshPills() {
+
+    const labels = {
+
+      s1: '1. Organ Yapbozu',
+
+      s2: '2. Süper Macera',
+
+      s3: '3. Ateş vs Su',
+
+      s4: '4. Final Quiz'
+
+    };
+
+    order.forEach((key, idx) =\> {
+
+      const pill = document.getElementById(\`pill-${key}\`);
+
+      const isUnlocked = idx \<= unlockedIdx;
+
+      const isActive = key === current;
+
+      const isDone = doneSet.has(key);
+
+      pill.className = 'stage-pill px-3 py-1.5 rounded-xl text-xs font-extrabold border';
+
+      if (isActive) {
+
+        pill.classList.add('active', 'border-transparent');
+
+        pill.textContent = labels\[key\];
+
+      } else if (!isUnlocked) {
+
+        pill.classList.add('locked', 'border-slate-700', 'text-slate-400');
+
+        pill.textContent = \`🔒 ${labels\[key\]}\`;
+
+      } else if (isDone) {
+
+        pill.classList.add('done');
+
+        pill.textContent = \`✓ ${labels\[key\]}\`;
+
+      } else {
+
+        pill.classList.add('border-slate-600', 'text-slate-200', 'hover:border-amber-400');
+
+        pill.textContent = labels\[key\];
+
+      }
+
+    });
+
+  }
+
+  function goTo(key) {
+
+    const targetIdx = order.indexOf(key);
+
+    if (targetIdx \> unlockedIdx) {
+
+      toast('Önceki aşamayı tamamlayarak bu bölümün kilidini açmalısın!', 'warning');
+
+      return;
+
     }
 
-    function switchGame(key) {
-      activeGameKey = key;
-      ['g1', 'g2', 'g3'].forEach(k => {
-        document.getElementById(`tab-${k}`).classList.toggle('active', k === key);
-        document.getElementById(`tab-${k}`).classList.toggle('text-slate-300', k !== key);
-        const mapId = { g1: 'game-1-section', g2: 'game-2-section', g3: 'game-3-section' }[k];
-        document.getElementById(mapId).classList.toggle('hidden', k !== key);
+    current = key;
+
+    order.forEach(k =\> document.getElementById(\`stage-${k}\`).classList.toggle('hidden', k !== key));
+
+    if (key !== 's2') S2.stopKeys();
+
+    if (key !== 's3') S3.stopKeys();
+
+    refreshPills();
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  }
+
+  function completeStage1() {
+
+    doneSet.add('s1');
+
+    unlockedIdx = Math.max(unlockedIdx, 1);
+
+    toast('1. aşama tamamlandı! 2. oyun (Süper Dolaşım Macerası) açıldı.', 'success');
+
+    goTo('s2');
+
+  }
+
+  function completeStage2() {
+
+    doneSet.add('s2');
+
+    unlockedIdx = Math.max(unlockedIdx, 2);
+
+    toast('2. aşama tamamlandı! 3. oyun (Ateş vs Su Yarışı) açıldı.', 'success');
+
+    goTo('s3');
+
+  }
+
+  function completeStage3() {
+
+    doneSet.add('s3');
+
+    unlockedIdx = Math.max(unlockedIdx, 3);
+
+    S4.prepare();
+
+    toast('3. aşama tamamlandı! Son aşama: 20 Soruluk Quiz!', 'success');
+
+    goTo('s4');
+
+  }
+
+  function restartWholeGame() {
+
+    current = 's1';
+
+    unlockedIdx = 0;
+
+    doneSet.clear();
+
+    S1.reset();
+
+    S2.reset();
+
+    S3.reset();
+
+    S4.reset();
+
+    goTo('s1');
+
+  }
+
+  window.addEventListener('keydown', e =\> {
+
+    if (current === 's2') S2.onKeyDown(e);
+
+    if (current === 's3') S3.onKeyDown(e);
+
+  });
+
+  window.addEventListener('keyup', e =\> {
+
+    if (current === 's2') S2.onKeyUp(e);
+
+    if (current === 's3') S3.onKeyUp(e);
+
+  });
+
+  refreshPills();
+
+  return { getCurrent: () =\> current, toast, goTo, completeStage1, completeStage2, completeStage3, restartWholeGame };
+
+})();
+
+// =========================================================================
+
+// AŞAMA 1: ORGAN YERLEŞTİRME YAPBOZU & KEŞİF
+
+// =========================================================================
+
+const S1 = (() =\> {
+
+  const ORGANS = \[
+
+    { id: 'brain', name: 'Beyin', system: 'Sinir Sistemi', color: 'bg-pink-500', icon: 'fa-brain', hint: 'Yönetim merkezi', desc: 'Duyu organlarından gelen bilgileri değerlendirir; düşünme, öğrenme, hafıza ve istemli hareketleri yönetir.', tip: 'Beyin, beyincik ve omurilik soğanı kafatası içinde yer alır.' },
+
+    { id: 'heart', name: 'Kalp', system: 'Dolaşım Sistemi', color: 'bg-red-600', icon: 'fa-heart-pulse', hint: 'Kanı pompalayan kaslı organ', desc: 'Kasılıp gevşeyerek kanın damarlar içinde vücuda pompalanmasını sağlar. Solunda temiz, sağında kirli kan bulunur.', tip: 'Kalp kası isteğimiz dışında çalışır ve yorulmaz.' },
+
+    { id: 'vessels', name: 'Atardamar & Toplardamar', system: 'Dolaşım Sistemi', color: 'bg-indigo-600', icon: 'fa-code-branch', hint: 'Damar ağı', desc: 'Atardamarlar kanı kalpten uzaklaştırır, toplardamarlar kalbe geri getirir. Kılcal damarlar madde alışverişi yapar.', tip: 'Akciğer atardamarı kirli kan, akciğer toplardamarı temiz kan taşır!' },
+
+    { id: 'lungs', name: 'Akciğerler', system: 'Solunum Sistemi', color: 'bg-rose-500', icon: 'fa-lungs', hint: 'Gaz alışverişi yapan organ', desc: 'Soluk borusuyla alınan havadaki oksijenin kana geçmesini, karbondioksitin dışarı atılmasını sağlar.', tip: 'Gaz alışverişi alveollerde gerçekleşir.' },
+
+    { id: 'liver', name: 'Karaciğer', system: 'Sindirim Sistemi', color: 'bg-amber-800', icon: 'fa-shield-virus', hint: 'Safra salgılayan organ', desc: 'Safra sıvısı üreterek yağların fiziksel sindirimini sağlar; amonyağı üreye dönüştürür.', tip: 'Safra sıvısında sindirim enzimi bulunmaz.' },
+
+    { id: 'stomach', name: 'Mide', system: 'Sindirim Sistemi', color: 'bg-amber-500', icon: 'fa-utensils', hint: 'Besinleri bulamaç yapan organ', desc: 'Kasılıp gevşeme ile fiziksel, mide öz suyu ile proteinlerin kimyasal sindirimini başlatır.', tip: 'Proteinlerin kimyasal sindirimi midede başlar.' },
+
+    { id: 'kidneys', name: 'Böbrekler', system: 'Boşaltım Sistemi', color: 'bg-purple-700', icon: 'fa-filter', hint: 'Kanı süzerek idrar oluşturan organ', desc: 'Kandaki zararlı atıkları süzerek idrar oluşturur.', tip: 'İdrar böbrek → üreter → idrar kesesi → üretra yolunu izler.' },
+
+    { id: 'small-intestine', name: 'İnce Bağırsak', system: 'Sindirim Sistemi', color: 'bg-pink-600', icon: 'fa-wave-square', hint: 'Sindirim ve emilim merkezi', desc: 'Kimyasal sindirimin tamamlandığı ve villuslar ile emilimin yapıldığı yerdir.', tip: 'Villuslar emilim yüzeyini artırır.' },
+
+    { id: 'large-intestine', name: 'Kalın Bağırsak', system: 'Sindirim Sistemi', color: 'bg-orange-700', icon: 'fa-circle-notch', hint: 'Su emilimi yapan son kanal', desc: 'Besin atıklarındaki fazla su ve vitaminlerin emilimini sağlar.', tip: 'Kalın bağırsakta sindirim gerçekleşmez.' }
+
+  \];
+
+  let placed = new Set(), selectedId = null, completed = false, explored = new Set();
+
+  function renderPieces() {
+
+    const grid = document.getElementById('s1-pieces-grid');
+
+    grid.innerHTML = '';
+
+    \[...ORGANS\].sort(() =\> Math.random() - 0.5).forEach(org =\> {
+
+      const card = document.createElement('div');
+
+      card.id = \`s1-piece-${org.id}\`;
+
+      card.draggable = true;
+
+      card.className = 'puzzle-piece bg-slate-50 hover:bg-indigo-50 border-2 border-slate-200 rounded-2xl p-3 flex flex-col items-center text-center gap-1.5';
+
+      card.innerHTML = \`\<div class="w-10 h-10 rounded-xl ${org.color} text-white flex items-center justify-center"\>\<i class="fa-solid ${org.icon}"\>\</i\>\</div\>\<div class="text-xs font-extrabold text-slate-800"\>${org.name}\</div\>\<div class="text-\[10px\] text-slate-500"\>${org.hint}\</div\>\`;
+
+      card.addEventListener('dragstart', e =\> {
+
+        if (placed.has(org.id)) return;
+
+        selectedId = org.id;
+
+        e.dataTransfer.setData('text/plain', org.id);
+
       });
-      // Diğer oyunların basılı hareket tuşlarını sıfırla
-      if (key !== 'g2') G2.stopKeys();
-      if (key !== 'g3') G3.stopKeys();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      card.addEventListener('click', () =\> {
+
+        if (placed.has(org.id)) return;
+
+        selectedId = selectedId === org.id ? null : org.id;
+
+        document.querySelectorAll('#s1-pieces-grid .puzzle-piece').forEach(p =\> p.classList.remove('selected'));
+
+        if (selectedId) card.classList.add('selected');
+
+      });
+
+      grid.appendChild(card);
+
+    });
+
+    document.querySelectorAll('#s1-human-svg .drop-zone').forEach(zone =\> {
+
+      zone.ondragover = e =\> e.preventDefault();
+
+      zone.ondrop = e =\> {
+
+        e.preventDefault();
+
+        tryPlace(e.dataTransfer.getData('text/plain') || selectedId, zone.dataset.organ);
+
+      };
+
+    });
+
+  }
+
+  function tryPlace(pieceId, targetId) {
+
+    if (!pieceId || placed.has(pieceId)) return;
+
+    if (pieceId === targetId) {
+
+      placed.add(pieceId);
+
+      selectedId = null;
+
+      const slot = document.getElementById(\`s1-slot-${pieceId}\`);
+
+      slot.querySelector('.slot-placeholder').classList.add('hidden');
+
+      slot.querySelector('.slot-filled').classList.remove('hidden');
+
+      const pCard = document.getElementById(\`s1-piece-${pieceId}\`);
+
+      if (pCard) {
+
+        pCard.className = 'bg-emerald-50 border border-emerald-300 rounded-2xl p-3 text-center opacity-70';
+
+        pCard.innerHTML = \`\<span class="text-xs font-extrabold text-emerald-700"\>✓ ${ORGANS.find(o=\>o.id===pieceId).name}\</span\>\`;
+
+      }
+
+      document.getElementById('s1-progress-counter').textContent = \`${placed.size} / ${ORGANS.length}\`;
+
+      Flow.toast(\`${ORGANS.find(o=\>o.id===pieceId).name} yerleşti!\`, 'success');
+
+      if (placed.size === ORGANS.length) finishPuzzle();
+
+    } else {
+
+      Flow.toast('Bu yuva uygun değil, tekrar dene!', 'error');
+
     }
 
-    // Tek merkezi klavye dinleyicisi (aktif oyuna yönlendirir)
-    window.addEventListener('keydown', (e) => {
-      if (activeGameKey === 'g2') G2.onKeyDown(e);
-      if (activeGameKey === 'g3') G3.onKeyDown(e);
+  }
+
+  function handleSlotClick(targetId) {
+
+    if (!completed) {
+
+      if (!selectedId) { Flow.toast('Önce sağdan bir parça seç!', 'warning'); return; }
+
+      tryPlace(selectedId, targetId);
+
+    } else {
+
+      showOrgan(targetId);
+
+    }
+
+  }
+
+  function autoComplete() {
+
+    ORGANS.forEach(o =\> { if (!placed.has(o.id)) tryPlace(o.id, o.id); });
+
+  }
+
+  function finishPuzzle() {
+
+    completed = true;
+
+    if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+
+    document.getElementById('s1-human-svg').classList.add('explore-active');
+
+    document.getElementById('s1-explore-badge').classList.remove('hidden');
+
+    document.getElementById('s1-btn-auto').classList.add('hidden');
+
+    document.getElementById('s1-banner-title').textContent = 'Tüm Organ ve Damarlar Yerleşti!';
+
+    document.getElementById('s1-banner-desc').textContent = 'Organ görevlerini inceleyebilir veya alttaki butonla 2. oyuna geçebilirsin.';
+
+    document.getElementById('s1-progress-label').textContent = 'İncelenen';
+
+    document.getElementById('s1-progress-counter').textContent = \`0 / ${ORGANS.length}\`;
+
+    document.getElementById('s1-pieces-panel').classList.add('hidden');
+
+    const ep = document.getElementById('s1-explore-panel');
+
+    ep.classList.remove('hidden');
+
+    ep.classList.add('flex');
+
+    renderPills();
+
+  }
+
+  function renderPills() {
+
+    const box = document.getElementById('s1-quick-pills');
+
+    box.innerHTML = '';
+
+    ORGANS.forEach(o =\> {
+
+      const btn = document.createElement('button');
+
+      btn.id = \`s1-pill-${o.id}\`;
+
+      btn.className = 'text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-700 border';
+
+      btn.textContent = o.name;
+
+      btn.onclick = () =\> showOrgan(o.id);
+
+      box.appendChild(btn);
+
     });
-    window.addEventListener('keyup', (e) => {
-      if (activeGameKey === 'g2') G2.onKeyUp(e);
-      if (activeGameKey === 'g3') G3.onKeyUp(e);
+
+  }
+
+  function showOrgan(id) {
+
+    const o = ORGANS.find(x =\> x.id === id);
+
+    if (!o) return;
+
+    explored.add(id);
+
+    document.getElementById('s1-progress-counter').textContent = \`${explored.size} / ${ORGANS.length}\`;
+
+    document.getElementById('s1-explored-badge').textContent = \`${explored.size} / ${ORGANS.length} İncelendi\`;
+
+    document.querySelectorAll('#s1-human-svg .organ-interactive').forEach(el =\> el.classList.remove('organ-visited'));
+
+    document.getElementById(\`s1-slot-${id}\`).classList.add('organ-visited');
+
+    const pill = document.getElementById(\`s1-pill-${id}\`);
+
+    if (pill) pill.className = 'text-xs font-bold px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300';
+
+    document.getElementById('s1-card-empty').classList.add('hidden');
+
+    document.getElementById('s1-card-content').classList.remove('hidden');
+
+    const ic = document.getElementById('s1-card-icon');
+
+    ic.className = \`w-12 h-12 rounded-2xl flex items-center justify-center text-xl text-white ${o.color}\`;
+
+    ic.innerHTML = \`\<i class="fa-solid ${o.icon}"\>\</i\>\`;
+
+    document.getElementById('s1-card-system').textContent = o.system;
+
+    document.getElementById('s1-card-title').textContent = o.name;
+
+    document.getElementById('s1-card-desc').textContent = o.desc;
+
+    document.getElementById('s1-card-tip').textContent = o.tip;
+
+  }
+
+  function reset() {
+
+    placed.clear(); explored.clear(); selectedId = null; completed = false;
+
+    document.querySelectorAll('#s1-human-svg .drop-zone').forEach(slot =\> {
+
+      slot.querySelector('.slot-placeholder').classList.remove('hidden');
+
+      slot.querySelector('.slot-filled').classList.add('hidden');
+
+      slot.classList.remove('organ-visited');
+
     });
 
-    // =========================================================================
-    // BÖLÜM 1: VÜCUDUMUZDAKİ SİSTEMLER (YAPBOZ + KEŞİF + 20 SORU)
-    // =========================================================================
-    const G1 = (() => {
-      const ORGANS = [
-        { id: 'brain', name: 'Beyin', system: 'Sinir Sistemi', color: 'bg-pink-500', icon: 'fa-brain', hint: 'Yönetim merkezi', desc: 'Duyu organlarından gelen bilgileri değerlendirir; düşünme, öğrenme, hafıza ve istemli hareketleri yönetir.', tip: 'Beyin, beyincik ve omurilik soğanı kafatası içinde yer alır.' },
-        { id: 'heart', name: 'Kalp', system: 'Dolaşım Sistemi', color: 'bg-red-600', icon: 'fa-heart-pulse', hint: 'Kanı pompalayan kaslı organ', desc: 'Kasılıp gevşeyerek kanın damarlar içinde vücuda pompalanmasını sağlar. Solunda temiz, sağında kirli kan bulunur.', tip: 'Kalp kası isteğimiz dışında çalışır ve yorulmaz.' },
-        { id: 'vessels', name: 'Atardamar & Toplardamar', system: 'Dolaşım Sistemi', color: 'bg-indigo-600', icon: 'fa-code-branch', hint: 'Damar ağı', desc: 'Atardamarlar kanı kalpten uzaklaştırır, toplardamarlar kalbe geri getirir. Kılcal damarlar madde alışverişi yapar.', tip: 'Akciğer atardamarı kirli kan, akciğer toplardamarı temiz kan taşır!' },
-        { id: 'lungs', name: 'Akciğerler', system: 'Solunum Sistemi', color: 'bg-rose-500', icon: 'fa-lungs', hint: 'Gaz alışverişi yapan organ', desc: 'Soluk borusuyla alınan havadaki oksijenin kana geçmesini, karbondioksitin dışarı atılmasını sağlar.', tip: 'Gaz alışverişi alveollerde gerçekleşir.' },
-        { id: 'liver', name: 'Karaciğer', system: 'Sindirim Sistemi', color: 'bg-amber-800', icon: 'fa-shield-virus', hint: 'Safra salgılayan organ', desc: 'Safra sıvısı üreterek yağların fiziksel sindirimini sağlar; amonyağı üreye dönüştürür.', tip: 'Safra sıvısında sindirim enzimi bulunmaz.' },
-        { id: 'stomach', name: 'Mide', system: 'Sindirim Sistemi', color: 'bg-amber-500', icon: 'fa-utensils', hint: 'Besinleri bulamaç yapan organ', desc: 'Kasılıp gevşeme ile fiziksel, mide öz suyu ile proteinlerin kimyasal sindirimini başlatır.', tip: 'Proteinlerin kimyasal sindirimi midede başlar.' },
-        { id: 'kidneys', name: 'Böbrekler', system: 'Boşaltım Sistemi', color: 'bg-purple-700', icon: 'fa-filter', hint: 'Kanı süzerek idrar oluşturan organ', desc: 'Kandaki zararlı atıkları süzerek idrar oluşturur.', tip: 'İdrar böbrek → üreter → idrar kesesi → üretra yolunu izler.' },
-        { id: 'small-intestine', name: 'İnce Bağırsak', system: 'Sindirim Sistemi', color: 'bg-pink-600', icon: 'fa-wave-square', hint: 'Sindirim ve emilim merkezi', desc: 'Kimyasal sindirimin tamamlandığı ve villuslar ile emilimin yapıldığı yerdir.', tip: 'Villuslar emilim yüzeyini artırır.' },
-        { id: 'large-intestine', name: 'Kalın Bağırsak', system: 'Sindirim Sistemi', color: 'bg-orange-700', icon: 'fa-circle-notch', hint: 'Su emilimi yapan son kanal', desc: 'Besin atıklarındaki fazla su ve vitaminlerin emilimini sağlar.', tip: 'Kalın bağırsakta sindirim gerçekleşmez.' }
-      ];
+    document.getElementById('s1-human-svg').classList.remove('explore-active');
 
-      const QUESTIONS = [
-        { id: 1, topic: 'Sinir Sistemi', q: 'Bisiklet sürerken dengemizi sağlayan ve kasların uyumlu çalışmasını yöneten organ hangisidir?', opts: ['Omurilik Soğanı', 'Beyincik', 'Omurilik', 'Hipofiz'], ans: 1, exp: 'Beyincik denge ve hareket merkezidir.' },
-        { id: 2, topic: 'Sinir Sistemi', q: 'Solunum ve dolaşım gibi hayatsal iç organ reflekslerini yöneten "Hayat Düğümü" hangisidir?', opts: ['Omurilik Soğanı', 'Beyin', 'Beyincik', 'Tiroit'], ans: 0, exp: 'Omurilik soğanı istemsiz iç organ reflekslerini yönetir.' },
-        { id: 3, topic: 'İç Salgı Bezleri', q: 'Korku ve heyecan anında salgılanarak kalp atışını hızlandıran hormon hangisidir?', opts: ['İnsülin', 'Tiroksin', 'Adrenalin', 'Büyüme Hormonu'], ans: 2, exp: 'Böbrek üstü bezlerinden salgılanan adrenalin heyecan/korku hormonudur.' },
-        { id: 4, topic: 'İç Salgı Bezleri', q: 'Yüksek kan şekerini düşüren insülin hormonunu salgılayan bez hangisidir?', opts: ['Pankreas', 'Karaciğer', 'Hipofiz', 'Böbrek'], ans: 0, exp: 'Pankreas insülin ve glukagon salgılar.' },
-        { id: 5, topic: 'Duyu Organları', q: 'Gözde görüntünün ilk kez ters oluştuğu ve görme almaçlarının bulunduğu tabaka hangisidir?', opts: ['Sert Tabaka', 'Damar Tabaka', 'Ağ Tabaka (Retina)', 'Göz Bebeği'], ans: 2, exp: 'Ağ tabaka (retina) üzerinde sarı leke bulunur.' },
-        { id: 6, topic: 'Duyu Organları', q: 'Kulağımızda salyangoz ve yarım daire kanalları hangi bölümde yer alır?', opts: ['Dış Kulak', 'Orta Kulak', 'İç Kulak', 'Kulak Kepçesi'], ans: 2, exp: 'Salyangoz (işitme) ve yarım daire kanalları (denge) iç kulaktadır.' },
-        { id: 7, topic: 'Destek ve Hareket', q: 'Aşağıdaki kemik eşleştirmelerinden hangisi yanlıştır?', opts: ['Uyluk → Uzun', 'Kafatası → Yassı', 'El bileği → Kısa', 'Kaburga → Uzun'], ans: 3, exp: 'Kaburga kemikleri yassı kemiklerdir.' },
-        { id: 8, topic: 'Destek ve Hareket', q: 'İsteğimizle çalışan, hızlı kasılan ve çabuk yorulan kas çeşidi hangisidir?', opts: ['Düz Kas', 'Çizgili Kas', 'Kalp Kası', 'Mide Kası'], ans: 1, exp: 'Çizgili kaslar isteğimizle çalışır ve çabuk yorulur.' },
-        { id: 9, topic: 'Sindirim Sistemi', q: 'Kimyasal sindirimin başladığı organlar hangi seçenekte doğru sıralanmıştır?', opts: ['Karbonhidrat: Ağız | Protein: Mide | Yağ: İnce Bağırsak', 'Karbonhidrat: Mide | Protein: Ağız | Yağ: İnce Bağırsak', 'Karbonhidrat: Ağız | Protein: İnce Bağırsak | Yağ: Mide', 'Karbonhidrat: İnce Bağırsak | Protein: Mide | Yağ: Ağız'], ans: 0, exp: 'Karbonhidrat ağızda, protein midede, yağ ince bağırsakta kimyasal sindirime başlar.' },
-        { id: 10, topic: 'Sindirim Sistemi', q: 'Karaciğerin ürettiği safra sıvısı ne işe yarar?', opts: ['Proteini kimyasal sindirir', 'Yağları fiziksel sindirir', 'Mide asidini artırır', 'İdrar oluşturur'], ans: 1, exp: 'Safra enzim içermez; yağların fiziksel sindirimini yapar.' },
-        { id: 11, topic: 'Sindirim Sistemi', q: 'Sindirilmiş besinlerin emilmesini sağlayan villuslar hangi organdadır?', opts: ['Yemek Borusu', 'Mide', 'İnce Bağırsak', 'Kalın Bağırsak'], ans: 2, exp: 'Villuslar ince bağırsakta emilimi sağlar.' },
-        { id: 12, topic: 'Dolaşım Sistemi', q: 'Kalbin hangi tarafında oksijence zengin (temiz) kan bulunur?', opts: ['Sağ tarafında', 'Sol tarafında', 'Tüm odacıklarında', 'Hiçbirinde'], ans: 1, exp: 'Kalbin sol tarafında temiz, sağ tarafında kirli kan bulunur.' },
-        { id: 13, topic: 'Dolaşım Sistemi', q: 'Kirli kan taşıyan istisna atardamar hangisidir?', opts: ['Aort', 'Akciğer Atardamarı', 'Böbrek Atardamarı', 'Karaciğer Atardamarı'], ans: 1, exp: 'Akciğer atardamarı kirli kanı akciğerlere götürür.' },
-        { id: 14, topic: 'Dolaşım Sistemi', q: 'Mikroplarla savaşarak vücudu savunan kan hücresi hangisidir?', opts: ['Alyuvar', 'Akyuvar', 'Kan Pulcuğu', 'Plazma'], ans: 1, exp: 'Akyuvarlar savunma (bağışıklık) görevindedir.' },
-        { id: 15, topic: 'Dolaşım Sistemi', q: 'Küçük kan dolaşımının temel amacı nedir?', opts: ['Kanı akciğerlerde temizlemek', 'Tüm vücuda besin dağıtmak', 'İdrar süzmek', 'Kemik üretmek'], ans: 0, exp: 'Küçük dolaşım kanın akciğerlerde oksijenlenmesini sağlar.' },
-        { id: 16, topic: 'Solunum Sistemi', q: 'Akciğerlerde gaz alışverişinin gerçekleştiği hava kesecikleri hangisidir?', opts: ['Yutak', 'Gırtlak', 'Bronş', 'Alveol'], ans: 3, exp: 'Alveollerde oksijen ve karbondioksit değişimi olur.' },
-        { id: 17, topic: 'Solunum Sistemi', q: 'Soluk alma sırasında aşağıdakilerden hangisi gerçekleşir?', opts: ['Diyafram kubbeleşir', 'Göğüs kafesi daralır', 'Diyafram düzleşir ve akciğer hacmi artar', 'Hava dışarı verilir'], ans: 2, exp: 'Soluk almada diyafram düzleşir, göğüs kafesi genişler.' },
-        { id: 18, topic: 'Boşaltım Sistemi', q: 'İdrarın vücuttan atılana kadar izlediği doğru sıra hangisidir?', opts: ['Böbrek → Üretra → Kesecik → Üreter', 'Böbrek → Üreter → İdrar Kesesi → Üretra', 'Kesecik → Üreter → Böbrek → Üretra', 'Üreter → Böbrek → Üretra → Kesecik'], ans: 1, exp: 'Böbrek → Üreter → İdrar Kesesi → Üretra.' },
-        { id: 19, topic: 'Boşaltım Sistemi', q: 'Sağlıklı bir bireyin idrarında hangisinin bulunması beklenmez?', opts: ['Su', 'Üre', 'Tuz', 'Glikoz ve Protein'], ans: 3, exp: 'Glikoz ve protein sağlıklı bireyde geri emilir.' },
-        { id: 20, topic: 'Sistemlerin Sağlığı', q: 'Dolaşım sağlığını korumak için hangisi uygun değildir?', opts: ['Düzenli egzersiz', 'Aşırı yağlı ve tuzlu beslenme', 'Stresten uzak durma', 'Sigaradan uzak durma'], ans: 1, exp: 'Aşırı yağlı ve tuzlu besinler damar ve tansiyon sağlığına zarar verir.' }
-      ];
+    document.getElementById('s1-explore-badge').classList.add('hidden');
 
-      let placed = new Set(), selectedId = null, completed = false, explored = new Set();
-      let activeQIds = QUESTIONS.map(q => q.id), answers = {}, evaluated = false, retryRound = 0, pendingWrong = [];
+    document.getElementById('s1-btn-auto').classList.remove('hidden');
 
-      function setBadge(step) {
-        [1, 2, 3].forEach(s => {
-          const b = document.getElementById(`g1-badge-${s}`);
-          b.className = s === step
-            ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white'
-            : s < step
-              ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-700'
-              : 'px-3 py-1.5 rounded-xl text-xs font-extrabold text-slate-500';
-        });
-      }
+    document.getElementById('s1-banner-title').textContent = 'Organ ve Damar Yapbozunu Tamamla!';
 
-      function renderPieces() {
-        const grid = document.getElementById('g1-pieces-grid');
-        grid.innerHTML = '';
-        [...ORGANS].sort(() => Math.random() - 0.5).forEach(org => {
-          const card = document.createElement('div');
-          card.id = `g1-piece-${org.id}`;
-          card.draggable = true;
-          card.className = 'puzzle-piece bg-slate-50 hover:bg-indigo-50 border-2 border-slate-200 rounded-2xl p-3 flex flex-col items-center text-center gap-1.5';
-          card.innerHTML = `<div class="w-10 h-10 rounded-xl ${org.color} text-white flex items-center justify-center"><i class="fa-solid ${org.icon}"></i></div><div class="text-xs font-extrabold text-slate-800">${org.name}</div><div class="text-[10px] text-slate-500">${org.hint}</div>`;
-          card.addEventListener('dragstart', e => {
-            if (placed.has(org.id)) return;
-            selectedId = org.id;
-            e.dataTransfer.setData('text/plain', org.id);
-          });
-          card.addEventListener('click', () => {
-            if (placed.has(org.id)) return;
-            selectedId = selectedId === org.id ? null : org.id;
-            document.querySelectorAll('#g1-pieces-grid .puzzle-piece').forEach(p => p.classList.remove('selected'));
-            if (selectedId) card.classList.add('selected');
-          });
-          grid.appendChild(card);
-        });
+    document.getElementById('s1-banner-desc').textContent = 'Parçaları sürükle veya tıklayıp vücuttaki doğru yuvasına yerleştir.';
 
-        document.querySelectorAll('#g1-human-svg .drop-zone').forEach(zone => {
-          zone.ondragover = e => e.preventDefault();
-          zone.ondrop = e => {
-            e.preventDefault();
-            const id = e.dataTransfer.getData('text/plain') || selectedId;
-            tryPlace(id, zone.dataset.organ);
-          };
-        });
-      }
+    document.getElementById('s1-progress-label').textContent = 'Yerleştirilen';
 
-      function tryPlace(pieceId, targetId) {
-        if (!pieceId || placed.has(pieceId)) return;
-        if (pieceId === targetId) {
-          placed.add(pieceId);
-          selectedId = null;
-          const slot = document.getElementById(`g1-slot-${pieceId}`);
-          slot.querySelector('.slot-placeholder').classList.add('hidden');
-          slot.querySelector('.slot-filled').classList.remove('hidden');
-          const pCard = document.getElementById(`g1-piece-${pieceId}`);
-          if (pCard) {
-            pCard.className = 'bg-emerald-50 border border-emerald-300 rounded-2xl p-3 text-center opacity-70';
-            pCard.innerHTML = `<span class="text-xs font-extrabold text-emerald-700">✓ ${ORGANS.find(o=>o.id===pieceId).name}</span>`;
-          }
-          document.getElementById('g1-progress-counter').textContent = `${placed.size} / ${ORGANS.length}`;
-          showSharedToast(`${ORGANS.find(o=>o.id===pieceId).name} yerleşti!`, 'success');
-          if (placed.size === ORGANS.length) finishPuzzle();
-        } else {
-          showSharedToast('Bu yuva uygun değil, tekrar dene!', 'error');
-        }
-      }
+    document.getElementById('s1-progress-counter').textContent = \`0 / ${ORGANS.length}\`;
 
-      function handleSlotClick(targetId) {
-        if (!completed) {
-          if (!selectedId) { showSharedToast('Önce sağdan bir parça seç!', 'warning'); return; }
-          tryPlace(selectedId, targetId);
-        } else {
-          showOrgan(targetId);
-        }
-      }
+    document.getElementById('s1-explore-panel').classList.add('hidden');
 
-      function autoCompletePuzzle() {
-        ORGANS.forEach(o => { if (!placed.has(o.id)) tryPlace(o.id, o.id); });
-      }
+    document.getElementById('s1-explore-panel').classList.remove('flex');
 
-      function finishPuzzle() {
-        completed = true;
-        setBadge(2);
-        if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
-        document.getElementById('g1-human-svg').classList.add('explore-active');
-        document.getElementById('g1-explore-badge').classList.remove('hidden');
-        document.getElementById('g1-btn-auto').classList.add('hidden');
-        document.getElementById('g1-banner-title').textContent = '2. Aşama: Organ ve Damarları Keşfet!';
-        document.getElementById('g1-banner-desc').textContent = 'Modeldeki organlara tıklayarak görevlerini incele, ardından Quiz’e geç.';
-        document.getElementById('g1-progress-label').textContent = 'İncelenen';
-        document.getElementById('g1-progress-counter').textContent = `0 / ${ORGANS.length}`;
-        document.getElementById('g1-pieces-panel').classList.add('hidden');
-        const ep = document.getElementById('g1-explore-panel');
-        ep.classList.remove('hidden');
-        ep.classList.add('flex');
-        renderPills();
-      }
+    document.getElementById('s1-pieces-panel').classList.remove('hidden');
 
-      function renderPills() {
-        const box = document.getElementById('g1-quick-pills');
-        box.innerHTML = '';
-        ORGANS.forEach(o => {
-          const btn = document.createElement('button');
-          btn.id = `g1-pill-${o.id}`;
-          btn.className = 'text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-700 border';
-          btn.textContent = o.name;
-          btn.onclick = () => showOrgan(o.id);
-          box.appendChild(btn);
-        });
-      }
+    document.getElementById('s1-card-empty').classList.remove('hidden');
 
-      function showOrgan(id) {
-        const o = ORGANS.find(x => x.id === id);
-        if (!o) return;
-        explored.add(id);
-        document.getElementById('g1-progress-counter').textContent = `${explored.size} / ${ORGANS.length}`;
-        document.getElementById('g1-explored-badge').textContent = `${explored.size} / ${ORGANS.length} İncelendi`;
-        document.querySelectorAll('#g1-human-svg .organ-interactive').forEach(el => el.classList.remove('organ-visited'));
-        document.getElementById(`g1-slot-${id}`).classList.add('organ-visited');
-        const pill = document.getElementById(`g1-pill-${id}`);
-        if (pill) pill.className = 'text-xs font-bold px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300';
+    document.getElementById('s1-card-content').classList.add('hidden');
 
-        document.getElementById('g1-card-empty').classList.add('hidden');
-        document.getElementById('g1-card-content').classList.remove('hidden');
-        const ic = document.getElementById('g1-card-icon');
-        ic.className = `w-12 h-12 rounded-2xl flex items-center justify-center text-xl text-white ${o.color}`;
-        ic.innerHTML = `<i class="fa-solid ${o.icon}"></i>`;
-        document.getElementById('g1-card-system').textContent = o.system;
-        document.getElementById('g1-card-title').textContent = o.name;
-        document.getElementById('g1-card-desc').textContent = o.desc;
-        document.getElementById('g1-card-tip').textContent = o.tip;
-      }
+    renderPieces();
 
-      function startQuiz() {
-        setBadge(3);
-        document.getElementById('g1-body-container').classList.add('hidden');
-        document.getElementById('g1-quiz-container').classList.remove('hidden');
-        activeQIds = QUESTIONS.map(q => q.id);
-        answers = {};
-        evaluated = false;
-        retryRound = 0;
-        renderQuestions();
-      }
+  }
 
-      function backToExplore() {
-        setBadge(2);
-        document.getElementById('g1-quiz-container').classList.add('hidden');
-        document.getElementById('g1-body-container').classList.remove('hidden');
-      }
+  renderPieces();
 
-      function renderQuestions() {
-        const list = document.getElementById('g1-questions-list');
-        list.innerHTML = '';
-        document.getElementById('g1-quiz-results').classList.add('hidden');
-        document.getElementById('g1-submit-area').classList.remove('hidden');
-        updateQCount();
-        const letters = ['A', 'B', 'C', 'D'];
-        QUESTIONS.filter(q => activeQIds.includes(q.id)).forEach(q => {
-          const card = document.createElement('div');
-          card.id = `g1-qcard-${q.id}`;
-          card.className = 'bg-white rounded-3xl p-5 shadow-sm border-2 border-slate-200/80';
-          let optsHtml = '';
-          q.opts.forEach((opt, i) => {
-            const sel = answers[q.id] === i;
-            optsHtml += `<button type="button" id="g1-opt-${q.id}-${i}" onclick="G1.pick(${q.id},${i})" class="w-full text-left p-3 rounded-2xl border-2 flex items-center gap-3 text-sm font-bold transition ${sel ? 'border-indigo-600 bg-indigo-50 text-indigo-950' : 'border-slate-200 hover:border-indigo-300 text-slate-700'}"><span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs ${sel ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${letters[i]}</span><span class="flex-1">${opt}</span><span id="g1-oicon-${q.id}-${i}"></span></button>`;
-          });
-          card.innerHTML = `<div class="flex justify-between items-center mb-2"><span class="bg-indigo-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">Soru ${q.id} • ${q.topic}</span><span id="g1-qbadge-${q.id}" class="hidden text-xs font-extrabold px-2.5 py-0.5 rounded-full"></span></div><p class="font-bold text-slate-800 mb-3">${q.q}</p><div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${optsHtml}</div><div id="g1-qexp-${q.id}" class="hidden mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold"></div>`;
-          list.appendChild(card);
-        });
-      }
+  return { handleSlotClick, autoComplete, reset };
 
-      function pick(qId, optIdx) {
-        if (evaluated) return;
-        answers[qId] = optIdx;
-        updateQCount();
-        const q = QUESTIONS.find(x => x.id === qId);
-        q.opts.forEach((_, i) => {
-          const btn = document.getElementById(`g1-opt-${qId}-${i}`);
-          const badge = btn.querySelector('span:first-child');
-          const sel = i === optIdx;
-          btn.className = `w-full text-left p-3 rounded-2xl border-2 flex items-center gap-3 text-sm font-bold transition ${sel ? 'border-indigo-600 bg-indigo-50 text-indigo-950' : 'border-slate-200 hover:border-indigo-300 text-slate-700'}`;
-          badge.className = `w-7 h-7 rounded-lg flex items-center justify-center text-xs ${sel ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`;
-        });
-      }
+})();
 
-      function updateQCount() {
-        const c = activeQIds.filter(id => answers[id] !== undefined).length;
-        document.getElementById('g1-quiz-counter').textContent = `${c} / ${activeQIds.length}`;
-      }
+// =========================================================================
 
-      function evaluate() {
-        const missing = activeQIds.filter(id => answers[id] === undefined);
-        if (missing.length > 0) {
-          showSharedToast(`${missing.length} soru boş! Önce onları cevapla.`, 'warning');
-          document.getElementById(`g1-qcard-${missing[0]}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          return;
-        }
-        evaluated = true;
-        document.getElementById('g1-submit-area').classList.add('hidden');
-        let cCount = 0;
-        pendingWrong = [];
+// AŞAMA 2: SÜPER DOLAŞIM MACERASI
 
-        activeQIds.forEach(qId => {
-          const q = QUESTIONS.find(x => x.id === qId);
-          const ok = answers[qId] === q.ans;
-          const badge = document.getElementById(`g1-qbadge-${qId}`);
-          const exp = document.getElementById(`g1-qexp-${qId}`);
-          badge.classList.remove('hidden');
-          exp.classList.remove('hidden');
+// =========================================================================
 
-          q.opts.forEach((_, i) => {
-            const btn = document.getElementById(`g1-opt-${qId}-${i}`);
-            const ic = document.getElementById(`g1-oicon-${qId}-${i}`);
-            btn.disabled = true;
-            if (i === q.ans) {
-              btn.className = 'w-full text-left p-3 rounded-2xl border-2 flex items-center gap-3 text-sm font-bold border-emerald-500 bg-emerald-50 text-emerald-950';
-              ic.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600"></i>';
-            } else if (i === answers[qId] && !ok) {
-              btn.className = 'w-full text-left p-3 rounded-2xl border-2 flex items-center gap-3 text-sm font-bold border-rose-500 bg-rose-50 text-rose-950';
-              ic.innerHTML = '<i class="fa-solid fa-circle-xmark text-rose-600"></i>';
-            }
-          });
+const S2 = (() =\> {
 
-          if (ok) {
-            cCount++;
-            badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
-            badge.textContent = 'Doğru';
-            exp.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200';
-          } else {
-            pendingWrong.push(qId);
-            badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
-            badge.textContent = 'Yanlış';
-            exp.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 text-rose-900 border border-rose-200';
-          }
-          exp.innerHTML = `<b>Açıklama:</b> ${q.exp}`;
-        });
+  const canvas = document.getElementById('s2-canvas');
 
-        const wCount = pendingWrong.length;
-        const pct = Math.round((cCount / activeQIds.length) * 100);
-        document.getElementById('g1-score-c').textContent = cCount;
-        document.getElementById('g1-score-w').textContent = wCount;
-        document.getElementById('g1-score-p').textContent = `%${pct}`;
-        document.getElementById('g1-quiz-results').classList.remove('hidden');
+  const ctx = canvas.getContext('2d');
 
-        const retryBtn = document.getElementById('g1-btn-retry');
-        if (wCount > 0) {
-          document.getElementById('g1-result-title').textContent = `${wCount} Yanlış Sorun Var! Telafi Zamanı`;
-          document.getElementById('g1-result-sub').textContent = 'Yanlış yaptığın soruları tekrar çözebilir veya sonraki oyuna geçebilirsin.';
-          retryBtn.classList.remove('hidden');
-          retryBtn.textContent = `Yanlış ${wCount} Soruyu Tekrar Çöz`;
-        } else {
-          document.getElementById('g1-result-title').textContent = 'Harika! Tüm Soruları Doğru Bildin! 🏆';
-          document.getElementById('g1-result-sub').textContent = '2. oyuna (Süper Dolaşım Macerası) geçmeye hazırsın!';
-          retryBtn.classList.add('hidden');
-        }
-        document.getElementById('g1-quiz-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+  const modal = document.getElementById('s2-modal');
 
-      function retryWrong() {
-        if (!pendingWrong.length) return;
-        retryRound++;
-        activeQIds = [...pendingWrong];
-        activeQIds.forEach(id => delete answers[id]);
-        evaluated = false;
-        renderQuestions();
-      }
+  const endBox = document.getElementById('s2-end');
 
-      function resetAll() {
-        placed.clear(); explored.clear(); selectedId = null; completed = false;
-        setBadge(1);
-        document.querySelectorAll('#g1-human-svg .drop-zone').forEach(slot => {
-          slot.querySelector('.slot-placeholder').classList.remove('hidden');
-          slot.querySelector('.slot-filled').classList.add('hidden');
-          slot.classList.remove('organ-visited');
-        });
-        document.getElementById('g1-human-svg').classList.remove('explore-active');
-        document.getElementById('g1-explore-badge').classList.add('hidden');
-        document.getElementById('g1-btn-auto').classList.remove('hidden');
-        document.getElementById('g1-progress-label').textContent = 'Yerleştirilen';
-        document.getElementById('g1-progress-counter').textContent = `0 / ${ORGANS.length}`;
-        document.getElementById('g1-explore-panel').classList.add('hidden');
-        document.getElementById('g1-explore-panel').classList.remove('flex');
-        document.getElementById('g1-pieces-panel').classList.remove('hidden');
-        document.getElementById('g1-quiz-container').classList.add('hidden');
-        document.getElementById('g1-body-container').classList.remove('hidden');
-        renderPieces();
-      }
+  const sorular = \[
 
-      renderPieces();
-      return { handleSlotClick, autoCompletePuzzle, startQuiz, backToExplore, pick, evaluate, retryWrong, resetAll };
-    })();
+    {
 
-    // =========================================================================
-    // BÖLÜM 2: SÜPER DOLAŞIM MACERASI (mario_oyun.html)[span_8](start_span)[span_8](end_span)
-    // =========================================================================
-    const G2 = (() => {
-      const canvas = document.getElementById('g2-canvas');
-      const ctx = canvas.getContext('2d');
-      const modal = document.getElementById('g2-modal');
-      const endBox = document.getElementById('g2-end');
+      etiket: "1. ENGEL: KALP",
 
-      const sorular = [
-        {
-          etiket: "1. ENGEL: KALP",
-          soru: "Kalbin görevi ve tanımı nedir?",
-          siklar: [
-            { metin: "Kanı bir pompa gibi çalışarak damarlar yoluyla tüm vücuda pompalayan kaslı organdır.", dogru: true },
-            { metin: "Besinlerin sindirilmesini sağlayan ve mide özsuyu üreten organdır.", dogru: false },
-            { metin: "Vücuttaki kemiklerin birbirine bağlanmasını sağlayan sert yapıdır.", dogru: false }
-          ]
-        },
-        {
-          etiket: "2. ENGEL: KAN DAMARI",
-          soru: "Kan damarının anlamı ve görevi nedir?",
-          siklar: [
-            { metin: "Akciğerlere sadece dışarıdan hava girişini sağlayan soluk borusudur.", dogru: false },
-            { metin: "Kanın vücudun her yerine taşınmasını sağlayan boru şeklindeki yollardır.", dogru: true },
-            { metin: "Beyinden gelen sinyalleri kaslara ileten sinir hücresidir.", dogru: false }
-          ]
-        },
-        {
-          etiket: "3. ENGEL: KAN",
-          soru: "Kan nedir ve vücudumuzda ne işe yarar?",
-          siklar: [
-            { metin: "Eklemlerin arasında bulunan ve kemiklerin aşınmasını önleyen sıvıdır.", dogru: false },
-            { metin: "Gözümüzü nemli tutan ve mikroplardan koruyan salgıdır.", dogru: false },
-            { metin: "Damarların içinde dolaşarak hücrelere besin ve oksijen taşıyan, atıkları uzaklaştıran hayati sıvıdır.", dogru: true }
-          ]
-        }
-      ];
+      soru: "Kalbin görevi ve tanımı nedir?",
 
-      const zeminY = 294, yerCekimi = 0.65, ziplamaGucu = -13.5, bitisBayragiX = 1850;
-      let worldX = 0, charY = zeminY, velY = 0, yerdeMi = true, yon = 1;
-      let sagaBasili = false, solaBasili = false, oyunDurdu = false, oyunBitti = false, adimSayaci = 0, altinPuani = 0;
-      let engeller = [], soruBloklari = [];
+      siklar: \[
 
-      function initState() {
-        worldX = 0; charY = zeminY; velY = 0; yerdeMi = true; yon = 1;
-        sagaBasili = false; solaBasili = false; oyunDurdu = false; oyunBitti = false;
-        adimSayaci = 0; altinPuani = 0;
-        engeller = [
-          { x: 430, gecildi: false, soruIndex: 0, isim: "KALP" },
-          { x: 940, gecildi: false, soruIndex: 1, isim: "DAMAR" },
-          { x: 1450, gecildi: false, soruIndex: 2, isim: "KAN" }
-        ];
-        soruBloklari = [
-          { x: 240, y: 185, vuruldu: false, ziplamaOfset: 0 },
-          { x: 640, y: 185, vuruldu: false, ziplamaOfset: 0 },
-          { x: 1150, y: 185, vuruldu: false, ziplamaOfset: 0 },
-          { x: 1620, y: 185, vuruldu: false, ziplamaOfset: 0 }
-        ];
-      }
+        { metin: "Kanı bir pompa gibi çalışarak damarlar yoluyla tüm vücuda pompalayan kaslı organdır.", dogru: true },
 
-      function reset() {
-        initState();
+        { metin: "Besinlerin sindirilmesini sağlayan ve mide özsuyu üreten organdır.", dogru: false },
+
+        { metin: "Vücuttaki kemiklerin birbirine bağlanmasını sağlayan sert yapıdır.", dogru: false }
+
+      \]
+
+    },
+
+    {
+
+      etiket: "2. ENGEL: KAN DAMARI",
+
+      soru: "Kan damarının anlamı ve görevi nedir?",
+
+      siklar: \[
+
+        { metin: "Akciğerlere sadece dışarıdan hava girişini sağlayan soluk borusudur.", dogru: false },
+
+        { metin: "Kanın vücudun her yerine taşınmasını sağlayan boru şeklindeki yollardır.", dogru: true },
+
+        { metin: "Beyinden gelen sinyalleri kaslara ileten sinir hücresidir.", dogru: false }
+
+      \]
+
+    },
+
+    {
+
+      etiket: "3. ENGEL: KAN",
+
+      soru: "Kan nedir ve vücudumuzda ne işe yarar?",
+
+      siklar: \[
+
+        { metin: "Eklemlerin arasında bulunan ve kemiklerin aşınmasını önleyen sıvıdır.", dogru: false },
+
+        { metin: "Gözümüzü nemli tutan ve mikroplardan koruyan salgıdır.", dogru: false },
+
+        { metin: "Damarların içinde dolaşarak hücrelere besin ve oksijen taşıyan, atıkları uzaklaştıran hayati sıvıdır.", dogru: true }
+
+      \]
+
+    }
+
+  \];
+
+  const zeminY = 294, yerCekimi = 0.65, ziplamaGucu = -13.5, bitisBayragiX = 1850;
+
+  let worldX = 0, charY = zeminY, velY = 0, yerdeMi = true, yon = 1;
+
+  let sagaBasili = false, solaBasili = false, oyunDurdu = false, oyunBitti = false, adimSayaci = 0, altinPuani = 0;
+
+  let engeller = \[\], soruBloklari = \[\];
+
+  function initState() {
+
+    worldX = 0; charY = zeminY; velY = 0; yerdeMi = true; yon = 1;
+
+    sagaBasili = false; solaBasili = false; oyunDurdu = false; oyunBitti = false;
+
+    adimSayaci = 0; altinPuani = 0;
+
+    engeller = \[
+
+      { x: 430, gecildi: false, soruIndex: 0, isim: "KALP" },
+
+      { x: 940, gecildi: false, soruIndex: 1, isim: "DAMAR" },
+
+      { x: 1450, gecildi: false, soruIndex: 2, isim: "KAN" }
+
+    \];
+
+    soruBloklari = \[
+
+      { x: 240, y: 185, vuruldu: false, ziplamaOfset: 0 },
+
+      { x: 640, y: 185, vuruldu: false, ziplamaOfset: 0 },
+
+      { x: 1150, y: 185, vuruldu: false, ziplamaOfset: 0 },
+
+      { x: 1620, y: 185, vuruldu: false, ziplamaOfset: 0 }
+
+    \];
+
+    document.getElementById('s2-btn-next').classList.add('hidden');
+
+  }
+
+  function reset() {
+
+    initState();
+
+    modal.style.display = 'none';
+
+    endBox.style.display = 'none';
+
+  }
+
+  function stopKeys() { sagaBasili = false; solaBasili = false; }
+
+  function zipla() {
+
+    if (oyunDurdu || oyunBitti || Flow.getCurrent() !== 's2') return;
+
+    if (yerdeMi) { velY = ziplamaGucu; yerdeMi = false; }
+
+  }
+
+  function onKeyDown(e) {
+
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { sagaBasili = true; yon = 1; }
+
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { solaBasili = true; yon = -1; }
+
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') { e.preventDefault(); zipla(); }
+
+  }
+
+  function onKeyUp(e) {
+
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') sagaBasili = false;
+
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') solaBasili = false;
+
+  }
+
+  function soruyuAc(engel) {
+
+    oyunDurdu = true; stopKeys();
+
+    const veri = sorular\[engel.soruIndex\];
+
+    document.getElementById('s2-q-badge').textContent = veri.etiket;
+
+    document.getElementById('s2-q-title').textContent = veri.soru;
+
+    const optsEl = document.getElementById('s2-q-options');
+
+    optsEl.innerHTML = '';
+
+    const letters = \['A', 'B', 'C'\];
+
+    \[...veri.siklar\].sort(() =\> Math.random() - 0.5).forEach((sik, i) =\> {
+
+      const btn = document.createElement('button');
+
+      btn.className = 'arcade-opt';
+
+      btn.textContent = \`${letters\[i\]}) ${sik.metin}\`;
+
+      btn.onclick = () =\> {
+
         modal.style.display = 'none';
-        endBox.style.display = 'none';
-      }
 
-      function stopKeys() { sagaBasili = false; solaBasili = false; }
+        if (sik.dogru) { engel.gecildi = true; oyunDurdu = false; }
 
-      function zipla() {
-        if (oyunDurdu || oyunBitti || activeGameKey !== 'g2') return;
-        if (yerdeMi) { velY = ziplamaGucu; yerdeMi = false; }
-      }
+        else {
 
-      function onKeyDown(e) {
-        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { sagaBasili = true; yon = 1; }
-        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { solaBasili = true; yon = -1; }
-        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') { e.preventDefault(); zipla(); }
-      }
+          oyunBitti = true;
 
-      function onKeyUp(e) {
-        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') sagaBasili = false;
-        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') solaBasili = false;
-      }
+          document.getElementById('s2-btn-next').classList.add('hidden');
 
-      function soruyuAc(engel) {
-        oyunDurdu = true; stopKeys();
-        const veri = sorular[engel.soruIndex];
-        document.getElementById('g2-q-badge').textContent = veri.etiket;
-        document.getElementById('g2-q-title').textContent = veri.soru;
-        const optsEl = document.getElementById('g2-q-options');
-        optsEl.innerHTML = '';
-        const letters = ['A', 'B', 'C'];
-        [...veri.siklar].sort(() => Math.random() - 0.5).forEach((sik, i) => {
-          const btn = document.createElement('button');
-          btn.className = 'arcade-opt';
-          btn.textContent = `${letters[i]}) ${sik.metin}`;
-          btn.onclick = () => {
-            modal.style.display = 'none';
-            if (sik.dogru) { engel.gecildi = true; oyunDurdu = false; }
-            else {
-              oyunBitti = true;
-              document.getElementById('g2-end-title').textContent = "❌ Yanlış Cevap! Oyunu Kaybettin";
-              document.getElementById('g2-end-title').style.color = "#f87171";
-              document.getElementById('g2-end-desc').textContent = "Engeli geçmek için doğru anlamı seçmeliydin. Tekrar deneyebilirsin!";
-              endBox.style.display = 'flex';
-            }
-          };
-          optsEl.appendChild(btn);
-        });
-        modal.style.display = 'flex';
-      }
+          document.getElementById('s2-end-title').textContent = "❌ Yanlış Cevap! Oyunu Kaybettin";
 
-      function arkaPlanCiz() {
-        ctx.fillStyle = '#5c94fc';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#22c55e';
-        for (let i = -1; i < 7; i++) {
-          ctx.beginPath();
-          ctx.arc((i * 450) - ((worldX * 0.3) % 450) + 100, 350, 110, Math.PI, 0);
-          ctx.fill();
+          document.getElementById('s2-end-title').style.color = "#f87171";
+
+          document.getElementById('s2-end-desc').textContent = "3. oyuna geçmek için engelleri doğru cevapla ve bayrağa ulaş!";
+
+          endBox.style.display = 'flex';
+
         }
-        ctx.fillStyle = '#ffffff';
-        for (let i = -1; i < 9; i++) {
-          const bx = (i * 320) - ((worldX * 0.5) % 320);
-          ctx.beginPath();
-          ctx.arc(bx + 60, 75, 22, 0, Math.PI * 2);
-          ctx.arc(bx + 85, 68, 28, 0, Math.PI * 2);
-          ctx.arc(bx + 115, 75, 22, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        soruBloklari.forEach(b => {
-          if (b.ziplamaOfset < 0) b.ziplamaOfset += 1;
-          const bx = b.x - worldX;
-          if (bx > -60 && bx < canvas.width + 60) {
-            const by = b.y + b.ziplamaOfset;
-            ctx.fillStyle = b.vuruldu ? '#94a3b8' : '#eab308';
-            ctx.fillRect(bx, by, 38, 38);
-            ctx.strokeStyle = '#713f12'; ctx.lineWidth = 3;
-            ctx.strokeRect(bx, by, 38, 38);
-            ctx.fillStyle = b.vuruldu ? '#475569' : '#713f12';
-            ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(b.vuruldu ? '★' : '?', bx + 19, by + 26);
-          }
-        });
-        ctx.fillStyle = '#b45309'; ctx.fillRect(0, 350, canvas.width, 70);
-        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
-        const offset = ((worldX % 40) + 40) % 40;
-        for (let x = -offset; x < canvas.width; x += 40) {
-          ctx.strokeRect(x, 362, 40, 28);
-          ctx.strokeRect(x - 20, 390, 40, 30);
-        }
-        ctx.fillStyle = '#16a34a'; ctx.fillRect(0, 350, canvas.width, 14);
-      }
 
-      function engelleriCiz() {
-        engeller.forEach(engel => {
-          if (engel.gecildi) return;
-          const ex = engel.x - worldX;
-          if (ex > -80 && ex < canvas.width + 80) {
-            ctx.fillStyle = '#15803d'; ctx.fillRect(ex, 240, 56, 110);
-            ctx.strokeStyle = '#052e16'; ctx.lineWidth = 3; ctx.strokeRect(ex, 240, 56, 110);
-            ctx.fillStyle = '#22c55e'; ctx.fillRect(ex - 6, 222, 68, 20); ctx.strokeRect(ex - 6, 222, 68, 20);
-            ctx.fillStyle = '#facc15'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(engel.isim, ex + 28, 212);
-          }
-        });
-        const fx = bitisBayragiX - worldX;
-        if (fx > -50 && fx < canvas.width + 100) {
-          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(fx, 140, 8, 210);
-          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(fx + 4, 136, 10, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ef4444'; ctx.beginPath();
-          ctx.moveTo(fx + 8, 145); ctx.lineTo(fx + 68, 165); ctx.lineTo(fx + 8, 185); ctx.closePath(); ctx.fill();
-        }
-      }
-
-      function karakterCiz() {
-        const charX = 130;
-        const moving = (sagaBasili || solaBasili) && yerdeMi && !oyunDurdu;
-        const y = charY - (moving ? Math.abs(Math.sin(adimSayaci * 0.28)) * 4 : 0);
-        ctx.fillStyle = '#dc2626'; ctx.fillRect(charX + 4, y, 28, 10);
-        ctx.fillRect(yon === 1 ? charX + 8 : charX - 2, y + 6, 30, 5);
-        ctx.fillStyle = '#fed7aa'; ctx.fillRect(charX + 6, y + 11, 24, 16);
-        ctx.fillStyle = '#000'; ctx.fillRect(yon === 1 ? charX + 22 : charX + 10, y + 14, 4, 5);
-        ctx.fillStyle = '#dc2626'; ctx.fillRect(charX + 4, y + 27, 28, 12);
-        ctx.fillStyle = '#2563eb'; ctx.fillRect(charX + 6, y + 34, 24, 14);
-        ctx.fillStyle = '#78350f';
-        const step = moving ? Math.sin(adimSayaci * 0.32) * 5 : 0;
-        ctx.fillRect(charX + 4 + step, y + 48, 11, 8);
-        ctx.fillRect(charX + 19 - step, y + 48, 11, 8);
-      }
-
-      function loop() {
-        if (activeGameKey === 'g2' && !oyunDurdu && !oyunBitti) {
-          if (sagaBasili) { worldX += 4.2; adimSayaci++; }
-          if (solaBasili && worldX > 0) { worldX -= 4.2; adimSayaci++; }
-          if (!yerdeMi || velY !== 0) {
-            charY += velY; velY += yerCekimi;
-            const kx = worldX + 130;
-            soruBloklari.forEach(b => {
-              if (velY < 0 && kx + 28 > b.x && kx + 8 < b.x + 38 && charY <= b.y + 38 && charY >= b.y + 10) {
-                velY = 2; b.ziplamaOfset = -10;
-                if (!b.vuruldu) { b.vuruldu = true; altinPuani += 100; }
-              }
-            });
-            if (charY >= zeminY) { charY = zeminY; velY = 0; yerdeMi = true; }
-          }
-          const kEndX = worldX + 160;
-          for (const engel of engeller) {
-            if (!engel.gecildi && kEndX >= engel.x - 6) {
-              worldX = engel.x - 166; soruyuAc(engel); break;
-            }
-          }
-          if (kEndX >= bitisBayragiX) {
-            oyunBitti = true; oyunDurdu = true;
-            document.getElementById('g2-end-title').textContent = "🏆 Tebrikler! Oyunu Kazandın!";
-            document.getElementById('g2-end-title').style.color = "#4ade80";
-            document.getElementById('g2-end-desc').textContent = "Kalp, Kan Damarı ve Kan sorularının üçünü de doğru bilerek bayrağa ulaştın!";
-            endBox.style.display = 'flex';
-          }
-        }
-        if (activeGameKey === 'g2') {
-          arkaPlanCiz(); engelleriCiz(); karakterCiz();
-          const passed = engeller.filter(e => e.gecildi).length;
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.78)'; ctx.fillRect(14, 14, 370, 38);
-          ctx.fillStyle = '#facc15'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'left';
-          ctx.fillText(`Geçilen Engel: ${passed} / 3   |   Blok Puanı: ${altinPuani}`, 26, 38);
-        }
-        requestAnimationFrame(loop);
-      }
-
-      const bindHold = (id, downFn, upFn) => {
-        const el = document.getElementById(id);
-        el.addEventListener('mousedown', downFn); el.addEventListener('mouseup', upFn); el.addEventListener('mouseleave', upFn);
-        el.addEventListener('touchstart', e => { e.preventDefault(); downFn(); }); el.addEventListener('touchend', upFn);
       };
-      bindHold('g2-left', () => { solaBasili = true; yon = -1; }, () => solaBasili = false);
-      bindHold('g2-right', () => { sagaBasili = true; yon = 1; }, () => sagaBasili = false);
-      document.getElementById('g2-jump').addEventListener('click', zipla);
 
-      initState();
-      loop();
-      return { reset, stopKeys, onKeyDown, onKeyUp };
-    })();
+      optsEl.appendChild(btn);
 
-    // =========================================================================
-    // BÖLÜM 3: ATEŞ VE SU: DOLAŞIM YARIŞI (ates_su.html)[span_9](start_span)[span_9](end_span)
-    // =========================================================================
-    const G3 = (() => {
-      const canvas = document.getElementById('g3-canvas');
-      const ctx = canvas.getContext('2d');
-      const modal = document.getElementById('g3-modal');
-      const endBox = document.getElementById('g3-end');
-      const toastEl = document.getElementById('g3-toast');
+    });
 
-      const ibniNefisSvg = `<svg width="78" height="48" viewBox="0 0 120 74" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="8" width="38" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="23" y="41" fill="#e0f2fe" font-size="10" font-weight="bold" text-anchor="middle">AKCİĞER</text><circle cx="90" cy="37" r="20" fill="#7f1d1d" stroke="#f87171" stroke-width="2"/><text x="90" y="40" fill="#fecaca" font-size="10" font-weight="bold" text-anchor="middle">KALP</text><path d="M42,24 Q66,8 73,21" fill="none" stroke="#3b82f6" stroke-width="3"/><path d="M73,53 Q66,66 42,50" fill="none" stroke="#ef4444" stroke-width="3"/></svg>`;
-      const yanlis1Svg = `<svg width="78" height="48" viewBox="0 0 120 74" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="14" width="100" height="46" rx="10" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/><line x1="25" y1="37" x2="95" y2="37" stroke="#facc15" stroke-width="3" stroke-dasharray="6,4"/><text x="60" y="28" fill="#cbd5e1" font-size="9" text-anchor="middle">TEK DÜZ ÇİZGİ</text></svg>`;
-      const yanlis2Svg = `<svg width="78" height="48" viewBox="0 0 120 74" xmlns="http://www.w3.org/2000/svg"><circle cx="35" cy="37" r="18" fill="#1e293b" stroke="#a855f7" stroke-width="2"/><circle cx="85" cy="37" r="18" fill="#1e293b" stroke="#a855f7" stroke-width="2"/><text x="35" y="40" fill="#e9d5ff" font-size="8" text-anchor="middle">MİDE</text><text x="85" y="40" fill="#e9d5ff" font-size="8" text-anchor="middle">BÖBREK</text></svg>`;
+    modal.style.display = 'flex';
 
-      const soruHavuzu = [
-        { etiket: "ATARDAMAR", soru: "Atardamarın görevi nedir?", siklar: [
-          { metin: "Kanı kalpten alarak vücuttaki organ ve dokulara taşımaktır (genellikle temiz kan taşır).", dogru: true },
-          { metin: "Vücuttaki tüm kanı sadece böbreklere süzülmek için götürmektir.", dogru: false },
-          { metin: "Besinlerin sindirilmesini sağlayıp mideye salgı göndermektir.", dogru: false }
-        ]},
-        { etiket: "TOPLARDAMAR", soru: "Toplardamarın görevi nedir?", siklar: [
-          { metin: "Vücuttaki organ ve dokulardan topladığı kanı kalbe geri getirmektir (genellikle kirli kan taşır).", dogru: true },
-          { metin: "Kemiklerin uzamasını sağlayıp eklemleri yağlamaktır.", dogru: false },
-          { metin: "Sadece kulak ve burundaki kıkırdakları beslemektir.", dogru: false }
-        ]},
-        { etiket: "KILCAL DAMAR", soru: "Kılcal damarın görevi nedir?", siklar: [
-          { metin: "Atardamar ile toplardamar arasında bulunup kan ile hücreler arasında madde (oksijen, besin, atık) alışverişini sağlamaktır.", dogru: true },
-          { metin: "Kalbin tek başına kasılmasını sağlayan elektrik telidir.", dogru: false },
-          { metin: "Akciğerlere hava pompalayan kaslı torbadır.", dogru: false }
-        ]},
-        { etiket: "KÜÇÜK KAN DOLAŞIMI", soru: "Küçük kan dolaşımı nedir ve ne işe yarar?", siklar: [
-          { metin: "Kirli kanın kalpten akciğerlere gidip temizlenmesi ve temiz kanın tekrar kalbe dönmesidir; kanı temizlemeye yarar.", dogru: true },
-          { metin: "Temiz kanın kalpten çıkıp ayak parmaklarına kadar tüm vücudu dolaşmasıdır.", dogru: false },
-          { metin: "Yutulan besinlerin ince bağırsaktan emilip kana karışmasıdır.", dogru: false }
-        ]},
-        { etiket: "BÜYÜK KAN DOLAŞIMI", soru: "Büyük kan dolaşımı nedir ve ne işe yarar?", siklar: [
-          { metin: "Temiz kanın kalpten tüm vücuda dağıtılması ve kirli kanın kalbe toplanmasıdır; hücrelere besin/oksijen taşır, atıkları uzaklaştırır.", dogru: true },
-          { metin: "Sadece kalp ile akciğer arasındaki kısa kan gidiş-gelişidir.", dogru: false },
-          { metin: "Gözün ışığa göre büyüyüp küçülmesini sağlayan kas hareketidir.", dogru: false }
-        ]},
-        { etiket: "İBN-İ NEFİS", soru: "İbn-i Nefis'in çizdiği temsili küçük kan dolaşımı (kalp-akciğer döngüsü) görseli hangisidir?", siklar: [
-          { metin: "Kalp ile akciğer arasındaki gidiş-dönüş döngüsünü gösteren şema", svg: ibniNefisSvg, dogru: true },
-          { metin: "İki nokta arasında düz çizgi gösteren şema", svg: yanlis1Svg, dogru: false },
-          { metin: "Mide ile böbrek arasında bağlantı gösteren şema", svg: yanlis2Svg, dogru: false }
-        ]}
-      ];
+  }
 
-      const zeminY = 330, yerCekimi = 0.65, ziplamaGucu = -13.2, parkurUzunlugu = 1950, bitisX = 1840;
-      let cameraX = 0, oyunDurdu = false, oyunBitti = false, aktifEngel = null, aktifOyuncu = null, animZaman = 0;
-      let ates, su, engeller = [];
+  function arkaPlanCiz() {
 
-      function initState() {
-        cameraX = 0; oyunDurdu = false; oyunBitti = false; aktifEngel = null; aktifOyuncu = null;
-        ates = { ad: "ATEŞ", x: 90, y: zeminY, vy: 0, yerde: true, yon: 1, puan: 0, sol: false, sag: false };
-        su = { ad: "SU", x: 145, y: zeminY, vy: 0, yerde: true, yon: 1, puan: 0, sol: false, sag: false };
-        engeller = soruHavuzu.map((item, idx) => ({ id: idx, x: 340 + idx * 240, genislik: 44, yukseklik: 68, etiket: item.etiket, soruVerisi: item, acildi: false }));
+    ctx.fillStyle = '#5c94fc';
+
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#22c55e';
+
+    for (let i = -1; i \< 7; i++) {
+
+      ctx.beginPath();
+
+      ctx.arc((i \* 450) - ((worldX \* 0.3) % 450) + 100, 350, 110, Math.PI, 0);
+
+      ctx.fill();
+
+    }
+
+    ctx.fillStyle = '#ffffff';
+
+    for (let i = -1; i \< 9; i++) {
+
+      const bx = (i \* 320) - ((worldX \* 0.5) % 320);
+
+      ctx.beginPath();
+
+      ctx.arc(bx + 60, 75, 22, 0, Math.PI \* 2);
+
+      ctx.arc(bx + 85, 68, 28, 0, Math.PI \* 2);
+
+      ctx.arc(bx + 115, 75, 22, 0, Math.PI \* 2);
+
+      ctx.fill();
+
+    }
+
+    soruBloklari.forEach(b =\> {
+
+      if (b.ziplamaOfset \< 0) b.ziplamaOfset += 1;
+
+      const bx = b.x - worldX;
+
+      if (bx \> -60 && bx \< canvas.width + 60) {
+
+        const by = b.y + b.ziplamaOfset;
+
+        ctx.fillStyle = b.vuruldu ? '#94a3b8' : '#eab308';
+
+        ctx.fillRect(bx, by, 38, 38);
+
+        ctx.strokeStyle = '#713f12'; ctx.lineWidth = 3;
+
+        ctx.strokeRect(bx, by, 38, 38);
+
+        ctx.fillStyle = b.vuruldu ? '#475569' : '#713f12';
+
+        ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+
+        ctx.fillText(b.vuruldu ? '★' : '?', bx + 19, by + 26);
+
+      }
+
+    });
+
+    ctx.fillStyle = '#b45309'; ctx.fillRect(0, 350, canvas.width, 70);
+
+    ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
+
+    const offset = ((worldX % 40) + 40) % 40;
+
+    for (let x = -offset; x \< canvas.width; x += 40) {
+
+      ctx.strokeRect(x, 362, 40, 28);
+
+      ctx.strokeRect(x - 20, 390, 40, 30);
+
+    }
+
+    ctx.fillStyle = '#16a34a'; ctx.fillRect(0, 350, canvas.width, 14);
+
+  }
+
+  function engelleriCiz() {
+
+    engeller.forEach(engel =\> {
+
+      if (engel.gecildi) return;
+
+      const ex = engel.x - worldX;
+
+      if (ex \> -80 && ex \< canvas.width + 80) {
+
+        ctx.fillStyle = '#15803d'; ctx.fillRect(ex, 240, 56, 110);
+
+        ctx.strokeStyle = '#052e16'; ctx.lineWidth = 3; ctx.strokeRect(ex, 240, 56, 110);
+
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(ex - 6, 222, 68, 20); ctx.strokeRect(ex - 6, 222, 68, 20);
+
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+
+        ctx.fillText(engel.isim, ex + 28, 212);
+
+      }
+
+    });
+
+    const fx = bitisBayragiX - worldX;
+
+    if (fx \> -50 && fx \< canvas.width + 100) {
+
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(fx, 140, 8, 210);
+
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(fx + 4, 136, 10, 0, Math.PI \* 2); ctx.fill();
+
+      ctx.fillStyle = '#ef4444'; ctx.beginPath();
+
+      ctx.moveTo(fx + 8, 145); ctx.lineTo(fx + 68, 165); ctx.lineTo(fx + 8, 185); ctx.closePath(); ctx.fill();
+
+    }
+
+  }
+
+  function karakterCiz() {
+
+    const charX = 130;
+
+    const moving = (sagaBasili || solaBasili) && yerdeMi && !oyunDurdu;
+
+    const y = charY - (moving ? Math.abs(Math.sin(adimSayaci \* 0.28)) \* 4 : 0);
+
+    ctx.fillStyle = '#dc2626'; ctx.fillRect(charX + 4, y, 28, 10);
+
+    ctx.fillRect(yon === 1 ? charX + 8 : charX - 2, y + 6, 30, 5);
+
+    ctx.fillStyle = '#fed7aa'; ctx.fillRect(charX + 6, y + 11, 24, 16);
+
+    ctx.fillStyle = '#000'; ctx.fillRect(yon === 1 ? charX + 22 : charX + 10, y + 14, 4, 5);
+
+    ctx.fillStyle = '#dc2626'; ctx.fillRect(charX + 4, y + 27, 28, 12);
+
+    ctx.fillStyle = '#2563eb'; ctx.fillRect(charX + 6, y + 34, 24, 14);
+
+    ctx.fillStyle = '#78350f';
+
+    const step = moving ? Math.sin(adimSayaci \* 0.32) \* 5 : 0;
+
+    ctx.fillRect(charX + 4 + step, y + 48, 11, 8);
+
+    ctx.fillRect(charX + 19 - step, y + 48, 11, 8);
+
+  }
+
+  function loop() {
+
+    const active = Flow.getCurrent() === 's2';
+
+    if (active && !oyunDurdu && !oyunBitti) {
+
+      if (sagaBasili) { worldX += 4.2; adimSayaci++; }
+
+      if (solaBasili && worldX \> 0) { worldX -= 4.2; adimSayaci++; }
+
+      if (!yerdeMi || velY !== 0) {
+
+        charY += velY; velY += yerCekimi;
+
+        const kx = worldX + 130;
+
+        soruBloklari.forEach(b =\> {
+
+          if (velY \< 0 && kx + 28 \> b.x && kx + 8 \< b.x + 38 && charY \<= b.y + 38 && charY \>= b.y + 10) {
+
+            velY = 2; b.ziplamaOfset = -10;
+
+            if (!b.vuruldu) { b.vuruldu = true; altinPuani += 100; }
+
+          }
+
+        });
+
+        if (charY \>= zeminY) { charY = zeminY; velY = 0; yerdeMi = true; }
+
+      }
+
+      const kEndX = worldX + 160;
+
+      for (const engel of engeller) {
+
+        if (!engel.gecildi && kEndX \>= engel.x - 6) {
+
+          worldX = engel.x - 166; soruyuAc(engel); break;
+
+        }
+
+      }
+
+      if (kEndX \>= bitisBayragiX) {
+
+        oyunBitti = true; oyunDurdu = true;
+
+        document.getElementById('s2-end-title').textContent = "🏆 Tebrikler! 2. Oyunu Tamamladın!";
+
+        document.getElementById('s2-end-title').style.color = "#4ade80";
+
+        document.getElementById('s2-end-desc').textContent = "Harika ilerleme! Şimdi 3. oyun olan Ateş vs Su yarışına geçebilirsin.";
+
+        document.getElementById('s2-btn-next').classList.remove('hidden');
+
+        endBox.style.display = 'flex';
+
+      }
+
+    }
+
+    if (active) {
+
+      arkaPlanCiz(); engelleriCiz(); karakterCiz();
+
+      const passed = engeller.filter(e =\> e.gecildi).length;
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)'; ctx.fillRect(14, 14, 370, 38);
+
+      ctx.fillStyle = '#facc15'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'left';
+
+      ctx.fillText(\`Geçilen Engel: ${passed} / 3   |   Blok Puanı: ${altinPuani}\`, 26, 38);
+
+    }
+
+    requestAnimationFrame(loop);
+
+  }
+
+  const bindHold = (id, downFn, upFn) =\> {
+
+    const el = document.getElementById(id);
+
+    el.addEventListener('mousedown', downFn); el.addEventListener('mouseup', upFn); el.addEventListener('mouseleave', upFn);
+
+    el.addEventListener('touchstart', e =\> { e.preventDefault(); downFn(); }); el.addEventListener('touchend', upFn);
+
+  };
+
+  bindHold('s2-left', () =\> { solaBasili = true; yon = -1; }, () =\> solaBasili = false);
+
+  bindHold('s2-right', () =\> { sagaBasili = true; yon = 1; }, () =\> sagaBasili = false);
+
+  document.getElementById('s2-jump').addEventListener('click', zipla);
+
+  initState();
+
+  loop();
+
+  return { reset, stopKeys, onKeyDown, onKeyUp };
+
+})();
+
+// =========================================================================
+
+// AŞAMA 3: ATEŞ VE SU: DOLAŞIM YARIŞI
+
+// =========================================================================
+
+const S3 = (() =\> {
+
+  const canvas = document.getElementById('s3-canvas');
+
+  const ctx = canvas.getContext('2d');
+
+  const modal = document.getElementById('s3-modal');
+
+  const endBox = document.getElementById('s3-end');
+
+  const toastEl = document.getElementById('s3-toast');
+
+  const ibniNefisSvg = \`\<svg width="78" height="48" viewBox="0 0 120 74" xmlns="http://www.w3.org/2000/svg"\>\<rect x="4" y="8" width="38" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/\>\<text x="23" y="41" fill="#e0f2fe" font-size="10" font-weight="bold" text-anchor="middle"\>AKCİĞER\</text\>\<circle cx="90" cy="37" r="20" fill="#7f1d1d" stroke="#f87171" stroke-width="2"/\>\<text x="90" y="40" fill="#fecaca" font-size="10" font-weight="bold" text-anchor="middle"\>KALP\</text\>\<path d="M42,24 Q66,8 73,21" fill="none" stroke="#3b82f6" stroke-width="3"/\>\<path d="M73,53 Q66,66 42,50" fill="none" stroke="#ef4444" stroke-width="3"/\>\</svg\>\`;
+
+  const yanlis1Svg = \`\<svg width="78" height="48" viewBox="0 0 120 74" xmlns="http://www.w3.org/2000/svg"\>\<rect x="10" y="14" width="100" height="46" rx="10" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/\>\<line x1="25" y1="37" x2="95" y2="37" stroke="#facc15" stroke-width="3" stroke-dasharray="6,4"/\>\<text x="60" y="28" fill="#cbd5e1" font-size="9" text-anchor="middle"\>TEK DÜZ ÇİZGİ\</text\>\</svg\>\`;
+
+  const yanlis2Svg = \`\<svg width="78" height="48" viewBox="0 0 120 74" xmlns="http://www.w3.org/2000/svg"\>\<circle cx="35" cy="37" r="18" fill="#1e293b" stroke="#a855f7" stroke-width="2"/\>\<circle cx="85" cy="37" r="18" fill="#1e293b" stroke="#a855f7" stroke-width="2"/\>\<text x="35" y="40" fill="#e9d5ff" font-size="8" text-anchor="middle"\>MİDE\</text\>\<text x="85" y="40" fill="#e9d5ff" font-size="8" text-anchor="middle"\>BÖBREK\</text\>\</svg\>\`;
+
+  const soruHavuzu = \[
+
+    { etiket: "ATARDAMAR", soru: "Atardamarın görevi nedir?", siklar: \[
+
+      { metin: "Kanı kalpten alarak vücuttaki organ ve dokulara taşımaktır (genellikle temiz kan taşır).", dogru: true },
+
+      { metin: "Vücuttaki tüm kanı sadece böbreklere süzülmek için götürmektir.", dogru: false },
+
+      { metin: "Besinlerin sindirilmesini sağlayıp mideye salgı göndermektir.", dogru: false }
+
+    \]},
+
+    { etiket: "TOPLARDAMAR", soru: "Toplardamarın görevi nedir?", siklar: \[
+
+      { metin: "Vücuttaki organ ve dokulardan topladığı kanı kalbe geri getirmektir (genellikle kirli kan taşır).", dogru: true },
+
+      { metin: "Kemiklerin uzamasını sağlayıp eklemleri yağlamaktır.", dogru: false },
+
+      { metin: "Sadece kulak ve burundaki kıkırdakları beslemektir.", dogru: false }
+
+    \]},
+
+    { etiket: "KILCAL DAMAR", soru: "Kılcal damarın görevi nedir?", siklar: \[
+
+      { metin: "Atardamar ile toplardamar arasında bulunup kan ile hücreler arasında madde (oksijen, besin, atık) alışverişini sağlamaktır.", dogru: true },
+
+      { metin: "Kalbin tek başına kasılmasını sağlayan elektrik telidir.", dogru: false },
+
+      { metin: "Akciğerlere hava pompalayan kaslı torbadır.", dogru: false }
+
+    \]},
+
+    { etiket: "KÜÇÜK KAN DOLAŞIMI", soru: "Küçük kan dolaşımı nedir ve ne işe yarar?", siklar: \[
+
+      { metin: "Kirli kanın kalpten akciğerlere gidip temizlenmesi ve temiz kanın tekrar kalbe dönmesidir; kanı temizlemeye yarar.", dogru: true },
+
+      { metin: "Temiz kanın kalpten çıkıp ayak parmaklarına kadar tüm vücudu dolaşmasıdır.", dogru: false },
+
+      { metin: "Yutulan besinlerin ince bağırsaktan emilip kana karışmasıdır.", dogru: false }
+
+    \]},
+
+    { etiket: "BÜYÜK KAN DOLAŞIMI", soru: "Büyük kan dolaşımı nedir ve ne işe yarar?", siklar: \[
+
+      { metin: "Temiz kanın kalpten tüm vücuda dağıtılması ve kirli kanın kalbe toplanmasıdır; hücrelere besin/oksijen taşır, atıkları uzaklaştırır.", dogru: true },
+
+      { metin: "Sadece kalp ile akciğer arasındaki kısa kan gidiş-gelişidir.", dogru: false },
+
+      { metin: "Gözün ışığa göre büyüyüp küçülmesini sağlayan kas hareketidir.", dogru: false }
+
+    \]},
+
+    { etiket: "İBN-İ NEFİS", soru: "İbn-i Nefis'in çizdiği temsili küçük kan dolaşımı (kalp-akciğer döngüsü) görseli hangisidir?", siklar: \[
+
+      { metin: "Kalp ile akciğer arasındaki gidiş-dönüş döngüsünü gösteren şema", svg: ibniNefisSvg, dogru: true },
+
+      { metin: "İki nokta arasında düz çizgi gösteren şema", svg: yanlis1Svg, dogru: false },
+
+      { metin: "Mide ile böbrek arasında bağlantı gösteren şema", svg: yanlis2Svg, dogru: false }
+
+    \]}
+
+  \];
+
+  const zeminY = 330, yerCekimi = 0.65, ziplamaGucu = -13.2, parkurUzunlugu = 1950, bitisX = 1840;
+
+  let cameraX = 0, oyunDurdu = false, oyunBitti = false, aktifEngel = null, aktifOyuncu = null, animZaman = 0;
+
+  let ates, su, engeller = \[\];
+
+  function initState() {
+
+    cameraX = 0; oyunDurdu = false; oyunBitti = false; aktifEngel = null; aktifOyuncu = null;
+
+    ates = { ad: "ATEŞ", x: 90, y: zeminY, vy: 0, yerde: true, yon: 1, puan: 0, sol: false, sag: false };
+
+    su = { ad: "SU", x: 145, y: zeminY, vy: 0, yerde: true, yon: 1, puan: 0, sol: false, sag: false };
+
+    engeller = soruHavuzu.map((item, idx) =\> ({ id: idx, x: 340 + idx \* 240, genislik: 44, yukseklik: 68, etiket: item.etiket, soruVerisi: item, acildi: false }));
+
+    updateScores();
+
+  }
+
+  function reset() {
+
+    initState();
+
+    endBox.style.display = 'none';
+
+    modal.style.display = 'none';
+
+  }
+
+  function stopKeys() {
+
+    if (ates) { ates.sol = false; ates.sag = false; }
+
+    if (su) { su.sol = false; su.sag = false; }
+
+  }
+
+  function updateScores() {
+
+    document.getElementById('s3-fire-score').textContent = \`🔥 ATEŞ PUANI: ${ates.puan}\`;
+
+    document.getElementById('s3-water-score').textContent = \`💧 SU PUANI: ${su.puan}\`;
+
+  }
+
+  function toast(msg) {
+
+    toastEl.textContent = msg;
+
+    toastEl.classList.remove('hidden');
+
+    clearTimeout(toast.\_t);
+
+    toast.\_t = setTimeout(() =\> toastEl.classList.add('hidden'), 2300);
+
+  }
+
+  function ziplat(p) {
+
+    if (oyunDurdu || oyunBitti || Flow.getCurrent() !== 's3') return;
+
+    if (p.yerde) { p.vy = ziplamaGucu; p.yerde = false; }
+
+  }
+
+  function onKeyDown(e) {
+
+    if (e.key === 'a' || e.key === 'A') { ates.sol = true; ates.yon = -1; }
+
+    if (e.key === 'd' || e.key === 'D') { ates.sag = true; ates.yon = 1; }
+
+    if (e.key === 'w' || e.key === 'W') { e.preventDefault(); ziplat(ates); }
+
+    if (e.key === 'ArrowLeft') { e.preventDefault(); su.sol = true; su.yon = -1; }
+
+    if (e.key === 'ArrowRight') { e.preventDefault(); su.sag = true; su.yon = 1; }
+
+    if (e.key === 'ArrowUp') { e.preventDefault(); ziplat(su); }
+
+  }
+
+  function onKeyUp(e) {
+
+    if (e.key === 'a' || e.key === 'A') ates.sol = false;
+
+    if (e.key === 'd' || e.key === 'D') ates.sag = false;
+
+    if (e.key === 'ArrowLeft') su.sol = false;
+
+    if (e.key === 'ArrowRight') su.sag = false;
+
+  }
+
+  function soruyuAc(engel, oyuncu) {
+
+    oyunDurdu = true; aktifEngel = engel; aktifOyuncu = oyuncu; stopKeys();
+
+    const veri = engel.soruVerisi;
+
+    document.getElementById('s3-q-badge').textContent = \`ENGEL: ${veri.etiket}\`;
+
+    const turnEl = document.getElementById('s3-q-turn');
+
+    turnEl.textContent = oyuncu.ad === "ATEŞ" ? "🔥 Ateş Engele Çarptı!" : "💧 Su Engele Çarptı!";
+
+    turnEl.className = "text-xs font-extrabold px-3 py-1 rounded-full " + (oyuncu.ad === "ATEŞ" ? "bg-rose-100 text-rose-700" : "bg-blue-100 text-blue-700");
+
+    document.getElementById('s3-q-title').textContent = veri.soru;
+
+    const optsEl = document.getElementById('s3-q-options');
+
+    optsEl.innerHTML = '';
+
+    const letters = \['A', 'B', 'C'\];
+
+    \[...veri.siklar\].sort(() =\> Math.random() - 0.5).forEach((sik, i) =\> {
+
+      const btn = document.createElement('button');
+
+      btn.className = 'arcade-opt';
+
+      btn.innerHTML = \`\<span\>\<b\>${letters\[i\]})\</b\> ${sik.metin}\</span\>${sik.svg || ''}\`;
+
+      btn.onclick = () =\> {
+
+        modal.style.display = 'none';
+
+        const rakip = aktifOyuncu.ad === "ATEŞ" ? su : ates;
+
+        if (sik.dogru) {
+
+          aktifOyuncu.puan += 10;
+
+          toast(\`✅ Doğru! +10 puan ${aktifOyuncu.ad} karakterine!\`);
+
+        } else {
+
+          rakip.puan += 10;
+
+          toast(\`❌ Yanlış! +10 puan rakip ${rakip.ad} karakterine!\`);
+
+        }
+
+        aktifOyuncu.x = aktifEngel.x - 42;
+
+        aktifEngel.acildi = true;
+
         updateScores();
-      }
 
-      function reset() {
-        initState();
-        endBox.style.display = 'none';
-        modal.style.display = 'none';
-      }
+        oyunDurdu = false;
 
-      function stopKeys() {
-        if (ates) { ates.sol = false; ates.sag = false; }
-        if (su) { su.sol = false; su.sag = false; }
-      }
-
-      function updateScores() {
-        document.getElementById('g3-fire-score').textContent = `🔥 ATEŞ PUANI: ${ates.puan}`;
-        document.getElementById('g3-water-score').textContent = `💧 SU PUANI: ${su.puan}`;
-      }
-
-      function toast(msg) {
-        toastEl.textContent = msg;
-        toastEl.classList.remove('hidden');
-        clearTimeout(toast._t);
-        toast._t = setTimeout(() => toastEl.classList.add('hidden'), 2300);
-      }
-
-      function ziplat(p) {
-        if (oyunDurdu || oyunBitti || activeGameKey !== 'g3') return;
-        if (p.yerde) { p.vy = ziplamaGucu; p.yerde = false; }
-      }
-
-      function onKeyDown(e) {
-        if (e.key === 'a' || e.key === 'A') { ates.sol = true; ates.yon = -1; }
-        if (e.key === 'd' || e.key === 'D') { ates.sag = true; ates.yon = 1; }
-        if (e.key === 'w' || e.key === 'W') { e.preventDefault(); ziplat(ates); }
-        if (e.key === 'ArrowLeft') { e.preventDefault(); su.sol = true; su.yon = -1; }
-        if (e.key === 'ArrowRight') { e.preventDefault(); su.sag = true; su.yon = 1; }
-        if (e.key === 'ArrowUp') { e.preventDefault(); ziplat(su); }
-      }
-
-      function onKeyUp(e) {
-        if (e.key === 'a' || e.key === 'A') ates.sol = false;
-        if (e.key === 'd' || e.key === 'D') ates.sag = false;
-        if (e.key === 'ArrowLeft') su.sol = false;
-        if (e.key === 'ArrowRight') su.sag = false;
-      }
-
-      function soruyuAc(engel, oyuncu) {
-        oyunDurdu = true; aktifEngel = engel; aktifOyuncu = oyuncu; stopKeys();
-        const veri = engel.soruVerisi;
-        document.getElementById('g3-q-badge').textContent = `ENGEL: ${veri.etiket}`;
-        const turnEl = document.getElementById('g3-q-turn');
-        turnEl.textContent = oyuncu.ad === "ATEŞ" ? "🔥 Ateş Engele Çarptı!" : "💧 Su Engele Çarptı!";
-        turnEl.className = "text-xs font-extrabold px-3 py-1 rounded-full " + (oyuncu.ad === "ATEŞ" ? "bg-rose-100 text-rose-700" : "bg-blue-100 text-blue-700");
-        document.getElementById('g3-q-title').textContent = veri.soru;
-        const optsEl = document.getElementById('g3-q-options');
-        optsEl.innerHTML = '';
-        const letters = ['A', 'B', 'C'];
-        [...veri.siklar].sort(() => Math.random() - 0.5).forEach((sik, i) => {
-          const btn = document.createElement('button');
-          btn.className = 'arcade-opt';
-          btn.innerHTML = `<span><b>${letters[i]})</b> ${sik.metin}</span>${sik.svg || ''}`;
-          btn.onclick = () => {
-            modal.style.display = 'none';
-            const rakip = aktifOyuncu.ad === "ATEŞ" ? su : ates;
-            if (sik.dogru) {
-              aktifOyuncu.puan += 10;
-              toast(`✅ Doğru! +10 puan ${aktifOyuncu.ad} karakterine!`);
-            } else {
-              rakip.puan += 10;
-              toast(`❌ Yanlış! +10 puan rakip ${rakip.ad} karakterine!`);
-            }
-            aktifOyuncu.x = aktifEngel.x - 42;
-            aktifEngel.acildi = true;
-            updateScores();
-            oyunDurdu = false;
-          };
-          optsEl.appendChild(btn);
-        });
-        modal.style.display = 'flex';
-      }
-
-      function guncelle(p) {
-        if (p.sol) p.x -= 4.3;
-        if (p.sag) p.x += 4.3;
-        p.x = Math.max(20, Math.min(parkurUzunlugu, p.x));
-        if (!p.yerde || p.vy !== 0) {
-          p.y += p.vy; p.vy += yerCekimi;
-          if (p.y >= zeminY) { p.y = zeminY; p.vy = 0; p.yerde = true; }
-        }
-        for (const engel of engeller) {
-          if (!engel.acildi && p.x + 30 > engel.x && p.x < engel.x + engel.genislik && p.y + 46 > zeminY + 46 - engel.yukseklik) {
-            soruyuAc(engel, p); break;
-          }
-        }
-      }
-
-      function atesCiz(p) {
-        const sx = p.x - cameraX + 16, sy = p.y + 46;
-        const titreme = Math.sin(animZaman * 0.25) * 3, salinim = Math.cos(animZaman * 0.18) * 3 * p.yon;
-        ctx.save();
-        const grad = ctx.createRadialGradient(sx, sy - 20, 4, sx, sy - 22, 30);
-        grad.addColorStop(0, '#facc15'); grad.addColorStop(0.55, '#f97316'); grad.addColorStop(1, '#dc2626');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(sx - 15, sy); ctx.quadraticCurveTo(sx - 20, sy - 22, sx - 6 + salinim, sy - 38 + titreme);
-        ctx.lineTo(sx - 2 + salinim, sy - 30); ctx.lineTo(sx + 2 + salinim, sy - 46 - titreme);
-        ctx.lineTo(sx + 8 + salinim, sy - 31); ctx.quadraticCurveTo(sx + 20, sy - 20, sx + 15, sy);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath(); ctx.moveTo(sx - 8, sy - 2); ctx.quadraticCurveTo(sx - 9, sy - 16, sx + salinim * 0.6, sy - 26 + titreme * 0.5); ctx.quadraticCurveTo(sx + 9, sy - 16, sx + 8, sy - 2); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#450a0a';
-        ctx.beginPath(); ctx.ellipse(sx - 4 + p.yon * 3, sy - 18, 2.6, 4.2, 0, 0, Math.PI * 2); ctx.ellipse(sx + 5 + p.yon * 3, sy - 18, 2.6, 4.2, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ATEŞ', sx, p.y - 8);
-      }
-
-      function suCiz(p) {
-        const sx = p.x - cameraX + 16, sy = p.y + 46;
-        const dalga = Math.sin(animZaman * 0.16) * 2.5, esneme = p.yerde ? Math.sin(animZaman * 0.2) * 1.5 : -3;
-        ctx.save();
-        const grad = ctx.createLinearGradient(sx, sy - 42, sx, sy);
-        grad.addColorStop(0, '#7dd3fc'); grad.addColorStop(0.55, '#3b82f6'); grad.addColorStop(1, '#1d4ed8');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy - 42 + esneme);
-        ctx.bezierCurveTo(sx + 20, sy - 24 + dalga, sx + 20, sy + 2, sx, sy + 1);
-        ctx.bezierCurveTo(sx - 20, sy + 2, sx - 20, sy - 24 - dalga, sx, sy - 42 + esneme);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath(); ctx.arc(sx - 4 + p.yon * 3, sy - 16, 2.6, 0, Math.PI * 2); ctx.arc(sx + 5 + p.yon * 3, sy - 16, 2.6, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('SU', sx, p.y - 8);
-      }
-
-      function loop() {
-        animZaman++;
-        if (activeGameKey === 'g3' && !oyunDurdu && !oyunBitti) {
-          guncelle(ates); guncelle(su);
-          cameraX = Math.max(0, Math.min(parkurUzunlugu - canvas.width + 120, Math.max(ates.x, su.x) - 240));
-          if (ates.x >= bitisX || su.x >= bitisX) {
-            oyunBitti = true; oyunDurdu = true;
-            const tEl = document.getElementById('g3-end-title');
-            const dEl = document.getElementById('g3-end-desc');
-            if (ates.puan > su.puan) { tEl.textContent = "🔥 ATEŞ KAZANDI!"; tEl.style.color = "#f87171"; dEl.textContent = `Ateş ${ates.puan} puan, Su ${su.puan} puan.`; }
-            else if (su.puan > ates.puan) { tEl.textContent = "💧 SU KAZANDI!"; tEl.style.color = "#60a5fa"; dEl.textContent = `Su ${su.puan} puan, Ateş ${ates.puan} puan.`; }
-            else { tEl.textContent = "🤝 BERABERE!"; tEl.style.color = "#facc15"; dEl.textContent = `Eşit puan: Ateş ${ates.puan} - Su ${su.puan}!`; }
-            endBox.style.display = 'flex';
-          }
-        }
-        if (activeGameKey === 'g3') {
-          const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-          grad.addColorStop(0, '#1e3a8a'); grad.addColorStop(1, '#0f172a');
-          ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.fillStyle = '#334155'; ctx.fillRect(0, 376, canvas.width, 34);
-          ctx.fillStyle = '#64748b'; ctx.fillRect(0, 372, canvas.width, 6);
-          engeller.forEach(engel => {
-            if (engel.acildi) return;
-            const sx = engel.x - cameraX;
-            if (sx > -80 && sx < canvas.width + 80) {
-              const sy = 372 - engel.yukseklik;
-              ctx.fillStyle = '#f59e0b'; ctx.fillRect(sx, sy, engel.genislik, engel.yukseklik);
-              ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3; ctx.strokeRect(sx, sy, engel.genislik, engel.yukseklik);
-              ctx.fillStyle = '#0f172a'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', sx + engel.genislik / 2, sy + 36);
-              ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px sans-serif'; ctx.fillText(engel.etiket, sx + engel.genislik / 2, sy - 8);
-            }
-          });
-          const fx = bitisX - cameraX;
-          if (fx > -60 && fx < canvas.width + 80) {
-            ctx.fillStyle = '#facc15'; ctx.fillRect(fx, 180, 6, 192);
-            ctx.fillStyle = '#22c55e'; ctx.fillRect(fx + 6, 185, 46, 28);
-            ctx.fillStyle = '#052e16'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BİTİŞ', fx + 29, 203);
-          }
-          atesCiz(ates); suCiz(su);
-        }
-        requestAnimationFrame(loop);
-      }
-
-      const bindHold = (id, downFn, upFn) => {
-        const el = document.getElementById(id);
-        el.addEventListener('mousedown', downFn); el.addEventListener('mouseup', upFn); el.addEventListener('mouseleave', upFn);
-        el.addEventListener('touchstart', e => { e.preventDefault(); downFn(); }); el.addEventListener('touchend', upFn);
       };
-      bindHold('g3-f-left', () => { ates.sol = true; ates.yon = -1; }, () => ates.sol = false);
-      bindHold('g3-f-right', () => { ates.sag = true; ates.yon = 1; }, () => ates.sag = false);
-      document.getElementById('g3-f-jump').addEventListener('click', () => ziplat(ates));
-      bindHold('g3-w-left', () => { su.sol = true; su.yon = -1; }, () => su.sol = false);
-      bindHold('g3-w-right', () => { su.sag = true; su.yon = 1; }, () => su.sag = false);
-      document.getElementById('g3-w-jump').addEventListener('click', () => ziplat(su));
 
-      initState();
-      loop();
-      return { reset, stopKeys, onKeyDown, onKeyUp };
-    })();
-  </script>
+      optsEl.appendChild(btn);
+
+    });
+
+    modal.style.display = 'flex';
+
+  }
+
+  function guncelle(p) {
+
+    if (p.sol) p.x -= 4.3;
+
+    if (p.sag) p.x += 4.3;
+
+    p.x = Math.max(20, Math.min(parkurUzunlugu, p.x));
+
+    if (!p.yerde || p.vy !== 0) {
+
+      p.y += p.vy; p.vy += yerCekimi;
+
+      if (p.y \>= zeminY) { p.y = zeminY; p.vy = 0; p.yerde = true; }
+
+    }
+
+    for (const engel of engeller) {
+
+      if (!engel.acildi && p.x + 30 \> engel.x && p.x \< engel.x + engel.genislik && p.y + 46 \> zeminY + 46 - engel.yukseklik) {
+
+        soruyuAc(engel, p); break;
+
+      }
+
+    }
+
+  }
+
+  function atesCiz(p) {
+
+    const sx = p.x - cameraX + 16, sy = p.y + 46;
+
+    const titreme = Math.sin(animZaman \* 0.25) \* 3, salinim = Math.cos(animZaman \* 0.18) \* 3 \* p.yon;
+
+    ctx.save();
+
+    const grad = ctx.createRadialGradient(sx, sy - 20, 4, sx, sy - 22, 30);
+
+    grad.addColorStop(0, '#facc15'); grad.addColorStop(0.55, '#f97316'); grad.addColorStop(1, '#dc2626');
+
+    ctx.fillStyle = grad;
+
+    ctx.beginPath();
+
+    ctx.moveTo(sx - 15, sy); ctx.quadraticCurveTo(sx - 20, sy - 22, sx - 6 + salinim, sy - 38 + titreme);
+
+    ctx.lineTo(sx - 2 + salinim, sy - 30); ctx.lineTo(sx + 2 + salinim, sy - 46 - titreme);
+
+    ctx.lineTo(sx + 8 + salinim, sy - 31); ctx.quadraticCurveTo(sx + 20, sy - 20, sx + 15, sy);
+
+    ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+
+    ctx.beginPath(); ctx.moveTo(sx - 8, sy - 2); ctx.quadraticCurveTo(sx - 9, sy - 16, sx + salinim \* 0.6, sy - 26 + titreme \* 0.5); ctx.quadraticCurveTo(sx + 9, sy - 16, sx + 8, sy - 2); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#450a0a';
+
+    ctx.beginPath(); ctx.ellipse(sx - 4 + p.yon \* 3, sy - 18, 2.6, 4.2, 0, 0, Math.PI \* 2); ctx.ellipse(sx + 5 + p.yon \* 3, sy - 18, 2.6, 4.2, 0, 0, Math.PI \* 2); ctx.fill();
+
+    ctx.restore();
+
+    ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ATEŞ', sx, p.y - 8);
+
+  }
+
+  function suCiz(p) {
+
+    const sx = p.x - cameraX + 16, sy = p.y + 46;
+
+    const dalga = Math.sin(animZaman \* 0.16) \* 2.5, esneme = p.yerde ? Math.sin(animZaman \* 0.2) \* 1.5 : -3;
+
+    ctx.save();
+
+    const grad = ctx.createLinearGradient(sx, sy - 42, sx, sy);
+
+    grad.addColorStop(0, '#7dd3fc'); grad.addColorStop(0.55, '#3b82f6'); grad.addColorStop(1, '#1d4ed8');
+
+    ctx.fillStyle = grad;
+
+    ctx.beginPath();
+
+    ctx.moveTo(sx, sy - 42 + esneme);
+
+    ctx.bezierCurveTo(sx + 20, sy - 24 + dalga, sx + 20, sy + 2, sx, sy + 1);
+
+    ctx.bezierCurveTo(sx - 20, sy + 2, sx - 20, sy - 24 - dalga, sx, sy - 42 + esneme);
+
+    ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+
+    ctx.beginPath(); ctx.arc(sx - 4 + p.yon \* 3, sy - 16, 2.6, 0, Math.PI \* 2); ctx.arc(sx + 5 + p.yon \* 3, sy - 16, 2.6, 0, Math.PI \* 2); ctx.fill();
+
+    ctx.restore();
+
+    ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('SU', sx, p.y - 8);
+
+  }
+
+  function loop() {
+
+    animZaman++;
+
+    const active = Flow.getCurrent() === 's3';
+
+    if (active && !oyunDurdu && !oyunBitti) {
+
+      guncelle(ates); guncelle(su);
+
+      cameraX = Math.max(0, Math.min(parkurUzunlugu - canvas.width + 120, Math.max(ates.x, su.x) - 240));
+
+      if (ates.x \>= bitisX || su.x \>= bitisX) {
+
+        oyunBitti = true; oyunDurdu = true;
+
+        const tEl = document.getElementById('s3-end-title');
+
+        const dEl = document.getElementById('s3-end-desc');
+
+        if (ates.puan \> su.puan) { tEl.textContent = "🔥 ATEŞ KAZANDI!"; tEl.style.color = "#f87171"; dEl.textContent = \`Ateş ${ates.puan} puan, Su ${su.puan} puan. Şimdi final quizine geçebilirsin!\`; }
+
+        else if (su.puan \> ates.puan) { tEl.textContent = "💧 SU KAZANDI!"; tEl.style.color = "#60a5fa"; dEl.textContent = \`Su ${su.puan} puan, Ateş ${ates.puan} puan. Şimdi final quizine geçebilirsin!\`; }
+
+        else { tEl.textContent = "🤝 BERABERE!"; tEl.style.color = "#facc15"; dEl.textContent = \`Eşit puan: Ateş ${ates.puan} - Su ${su.puan}! Şimdi final quizine geçebilirsin!\`; }
+
+        endBox.style.display = 'flex';
+
+      }
+
+    }
+
+    if (active) {
+
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+
+      grad.addColorStop(0, '#1e3a8a'); grad.addColorStop(1, '#0f172a');
+
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, 376, canvas.width, 34);
+
+      ctx.fillStyle = '#64748b'; ctx.fillRect(0, 372, canvas.width, 6);
+
+      engeller.forEach(engel =\> {
+
+        if (engel.acildi) return;
+
+        const sx = engel.x - cameraX;
+
+        if (sx \> -80 && sx \< canvas.width + 80) {
+
+          const sy = 372 - engel.yukseklik;
+
+          ctx.fillStyle = '#f59e0b'; ctx.fillRect(sx, sy, engel.genislik, engel.yukseklik);
+
+          ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3; ctx.strokeRect(sx, sy, engel.genislik, engel.yukseklik);
+
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', sx + engel.genislik / 2, sy + 36);
+
+          ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px sans-serif'; ctx.fillText(engel.etiket, sx + engel.genislik / 2, sy - 8);
+
+        }
+
+      });
+
+      const fx = bitisX - cameraX;
+
+      if (fx \> -60 && fx \< canvas.width + 80) {
+
+        ctx.fillStyle = '#facc15'; ctx.fillRect(fx, 180, 6, 192);
+
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(fx + 6, 185, 46, 28);
+
+        ctx.fillStyle = '#052e16'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BİTİŞ', fx + 29, 203);
+
+      }
+
+      atesCiz(ates); suCiz(su);
+
+    }
+
+    requestAnimationFrame(loop);
+
+  }
+
+  const bindHold = (id, downFn, upFn) =\> {
+
+    const el = document.getElementById(id);
+
+    el.addEventListener('mousedown', downFn); el.addEventListener('mouseup', upFn); el.addEventListener('mouseleave', upFn);
+
+    el.addEventListener('touchstart', e =\> { e.preventDefault(); downFn(); }); el.addEventListener('touchend', upFn);
+
+  };
+
+  bindHold('s3-f-left', () =\> { ates.sol = true; ates.yon = -1; }, () =\> ates.sol = false);
+
+  bindHold('s3-f-right', () =\> { ates.sag = true; ates.yon = 1; }, () =\> ates.sag = false);
+
+  document.getElementById('s3-f-jump').addEventListener('click', () =\> ziplat(ates));
+
+  bindHold('s3-w-left', () =\> { su.sol = true; su.yon = -1; }, () =\> su.sol = false);
+
+  bindHold('s3-w-right', () =\> { su.sag = true; su.yon = 1; }, () =\> su.sag = false);
+
+  document.getElementById('s3-w-jump').addEventListener('click', () =\> ziplat(su));
+
+  initState();
+
+  loop();
+
+  return { reset, stopKeys, onKeyDown, onKeyUp };
+
+})();
+
+// =========================================================================
+
+// AŞAMA 4 (SON): 20 SORULUK FİNAL QUİZİ
+
+// =========================================================================
+
+const S4 = (() =\> {
+
+  const QUESTIONS = \[
+
+    { id: 1, topic: 'Sinir Sistemi', q: 'Bisiklet sürerken dengemizi sağlayan ve kasların uyumlu çalışmasını yöneten organ hangisidir?', opts: \['Omurilik Soğanı', 'Beyincik', 'Omurilik', 'Hipofiz'\], ans: 1, exp: 'Beyincik denge ve hareket merkezidir.' },
+
+    { id: 2, topic: 'Sinir Sistemi', q: 'Solunum ve dolaşım gibi hayatsal iç organ reflekslerini yöneten "Hayat Düğümü" hangisidir?', opts: \['Omurilik Soğanı', 'Beyin', 'Beyincik', 'Tiroit'\], ans: 0, exp: 'Omurilik soğanı istemsiz iç organ reflekslerini yönetir.' },
+
+    { id: 3, topic: 'İç Salgı Bezleri', q: 'Korku ve heyecan anında salgılanarak kalp atışını hızlandıran hormon hangisidir?', opts: \['İnsülin', 'Tiroksin', 'Adrenalin', 'Büyüme Hormonu'\], ans: 2, exp: 'Böbrek üstü bezlerinden salgılanan adrenalin heyecan/korku hormonudur.' },
+
+    { id: 4, topic: 'İç Salgı Bezleri', q: 'Yüksek kan şekerini düşüren insülin hormonunu salgılayan bez hangisidir?', opts: \['Pankreas', 'Karaciğer', 'Hipofiz', 'Böbrek'\], ans: 0, exp: 'Pankreas insülin ve glukagon salgılar.' },
+
+    { id: 5, topic: 'Duyu Organları', q: 'Gözde görüntünün ilk kez ters oluştuğu ve görme almaçlarının bulunduğu tabaka hangisidir?', opts: \['Sert Tabaka', 'Damar Tabaka', 'Ağ Tabaka (Retina)', 'Göz Bebeği'\], ans: 2, exp: 'Ağ tabaka (retina) üzerinde sarı leke bulunur.' },
+
+    { id: 6, topic: 'Duyu Organları', q: 'Kulağımızda salyangoz ve yarım daire kanalları hangi bölümde yer alır?', opts: \['Dış Kulak', 'Orta Kulak', 'İç Kulak', 'Kulak Kepçesi'\], ans: 2, exp: 'Salyangoz (işitme) ve yarım daire kanalları (denge) iç kulaktadır.' },
+
+    { id: 7, topic: 'Destek ve Hareket', q: 'Aşağıdaki kemik eşleştirmelerinden hangisi yanlıştır?', opts: \['Uyluk → Uzun', 'Kafatası → Yassı', 'El bileği → Kısa', 'Kaburga → Uzun'\], ans: 3, exp: 'Kaburga kemikleri yassı kemiklerdir.' },
+
+    { id: 8, topic: 'Destek ve Hareket', q: 'İsteğimizle çalışan, hızlı kasılan ve çabuk yorulan kas çeşidi hangisidir?', opts: \['Düz Kas', 'Çizgili Kas', 'Kalp Kası', 'Mide Kası'\], ans: 1, exp: 'Çizgili kaslar isteğimizle çalışır ve çabuk yorulur.' },
+
+    { id: 9, topic: 'Sindirim Sistemi', q: 'Kimyasal sindirimin başladığı organlar hangi seçenekte doğru sıralanmıştır?', opts: \['Karbonhidrat: Ağız | Protein: Mide | Yağ: İnce Bağırsak', 'Karbonhidrat: Mide | Protein: Ağız | Yağ: İnce Bağırsak', 'Karbonhidrat: Ağız | Protein: İnce Bağırsak | Yağ: Mide', 'Karbonhidrat: İnce Bağırsak | Protein: Mide | Yağ: Ağız'\], ans: 0, exp: 'Karbonhidrat ağızda, protein midede, yağ ince bağırsakta kimyasal sindirime başlar.' },
+
+    { id: 10, topic: 'Sindirim Sistemi', q: 'Karaciğerin ürettiği safra sıvısı ne işe yarar?', opts: \['Proteini kimyasal sindirir', 'Yağları fiziksel sindirir', 'Mide asidini artırır', 'İdrar oluşturur'\], ans: 1, exp: 'Safra enzim içermez; yağların fiziksel sindirimini yapar.' },
+
+    { id: 11, topic: 'Sindirim Sistemi', q: 'Sindirilmiş besinlerin emilmesini sağlayan villuslar hangi organdadır?', opts: \['Yemek Borusu', 'Mide', 'İnce Bağırsak', 'Kalın Bağırsak'\], ans: 2, exp: 'Villuslar ince bağırsakta emilimi sağlar.' },
+
+    { id: 12, topic: 'Dolaşım Sistemi', q: 'Kalbin hangi tarafında oksijence zengin (temiz) kan bulunur?', opts: \['Sağ tarafında', 'Sol tarafında', 'Tüm odacıklarında', 'Hiçbirinde'\], ans: 1, exp: 'Kalbin sol tarafında temiz, sağ tarafında kirli kan bulunur.' },
+
+    { id: 13, topic: 'Dolaşım Sistemi', q: 'Kirli kan taşıyan istisna atardamar hangisidir?', opts: \['Aort', 'Akciğer Atardamarı', 'Böbrek Atardamarı', 'Karaciğer Atardamarı'\], ans: 1, exp: 'Akciğer atardamarı kirli kanı akciğerlere götürür.' },
+
+    { id: 14, topic: 'Dolaşım Sistemi', q: 'Mikroplarla savaşarak vücudu savunan kan hücresi hangisidir?', opts: \['Alyuvar', 'Akyuvar', 'Kan Pulcuğu', 'Plazma'\], ans: 1, exp: 'Akyuvarlar savunma (bağışıklık) görevindedir.' },
+
+    { id: 15, topic: 'Dolaşım Sistemi', q: 'Küçük kan dolaşımının temel amacı nedir?', opts: \['Kanı akciğerlerde temizlemek', 'Tüm vücuda besin dağıtmak', 'İdrar süzmek', 'Kemik üretmek'\], ans: 0, exp: 'Küçük dolaşım kanın akciğerlerde oksijenlenmesini sağlar.' },
+
+    { id: 16, topic: 'Solunum Sistemi', q: 'Akciğerlerde gaz alışverişinin gerçekleştiği hava kesecikleri hangisidir?', opts: \['Yutak', 'Gırtlak', 'Bronş', 'Alveol'\], ans: 3, exp: 'Alveollerde oksijen ve karbondioksit değişimi olur.' },
+
+    { id: 17, topic: 'Solunum Sistemi', q: 'Soluk alma sırasında aşağıdakilerden hangisi gerçekleşir?', opts: \['Diyafram kubbeleşir', 'Göğüs kafesi daralır', 'Diyafram düzleşir ve akciğer hacmi artar', 'Hava dışarı verilir'\], ans: 2, exp: 'Soluk almada diyafram düzleşir, göğüs kafesi genişler.' },
+
+    { id: 18, topic: 'Boşaltım Sistemi', q: 'İdrarın vücuttan atılana kadar izlediği doğru sıra hangisidir?', opts: \['Böbrek → Üretra → Kesecik → Üreter', 'Böbrek → Üreter → İdrar Kesesi → Üretra', 'Kesecik → Üreter → Böbrek → Üretra', 'Üreter → Böbrek → Üretra → Kesecik'\], ans: 1, exp: 'Böbrek → Üreter → İdrar Kesesi → Üretra.' },
+
+    { id: 19, topic: 'Boşaltım Sistemi', q: 'Sağlıklı bir bireyin idrarında hangisinin bulunması beklenmez?', opts: \['Su', 'Üre', 'Tuz', 'Glikoz ve Protein'\], ans: 3, exp: 'Glikoz ve protein sağlıklı bireyde geri emilir.' },
+
+    { id: 20, topic: 'Sistemlerin Sağlığı', q: 'Dolaşım sağlığını korumak için hangisi uygun değildir?', opts: \['Düzenli egzersiz', 'Aşırı yağlı ve tuzlu beslenme', 'Stresten uzak durma', 'Sigaradan uzak durma'\], ans: 1, exp: 'Aşırı yağlı ve tuzlu besinler damar ve tansiyon sağlığına zarar verir.' }
+
+  \];
+
+  let activeQIds = QUESTIONS.map(q =\> q.id), answers = {}, evaluated = false, pendingWrong = \[\];
+
+  function prepare() {
+
+    activeQIds = QUESTIONS.map(q =\> q.id);
+
+    answers = {};
+
+    evaluated = false;
+
+    pendingWrong = \[\];
+
+    renderQuestions();
+
+  }
+
+  function reset() { prepare(); }
+
+  function renderQuestions() {
+
+    const list = document.getElementById('s4-questions-list');
+
+    list.innerHTML = '';
+
+    document.getElementById('s4-quiz-results').classList.add('hidden');
+
+    document.getElementById('s4-submit-area').classList.remove('hidden');
+
+    updateQCount();
+
+    const letters = \['A', 'B', 'C', 'D'\];
+
+    QUESTIONS.filter(q =\> activeQIds.includes(q.id)).forEach(q =\> {
+
+      const card = document.createElement('div');
+
+      card.id = \`s4-qcard-${q.id}\`;
+
+      card.className = 'bg-white rounded-3xl p-5 shadow-sm border-2 border-slate-200/80';
+
+      let optsHtml = '';
+
+      q.opts.forEach((opt, i) =\> {
+
+        const sel = answers\[q.id\] === i;
+
+        optsHtml += \`\<button type="button" id="s4-opt-${q.id}-${i}" onclick="S4.pick(${q.id},${i})" class="w-full text-left p-3 rounded-2xl border-2 flex items-center gap-3 text-sm font-bold transition ${sel ? 'border-indigo-600 bg-indigo-50 text-indigo-950' : 'border-slate-200 hover:border-indigo-300 text-slate-700'}"\>\<span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs ${sel ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}"\>${letters\[i\]}\</span\>\<span class="flex-1"\>${opt}\</span\>\<span id="s4-oicon-${q.id}-${i}"\>\</span\>\</button\>\`;
+
+      });
+
+      card.innerHTML = \`\<div class="flex justify-between items-center mb-2"\>\<span class="bg-indigo-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg"\>Soru ${q.id} • ${q.topic}\</span\>\<span id="s4-qbadge-${q.id}" class="hidden text-xs font-extrabold px-2.5 py-0.5 rounded-full"\>\</span\>\</div\>\<p class="font-bold text-slate-800 mb-3"\>${q.q}\</p\>\<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5"\>${optsHtml}\</div\>\<div id="s4-qexp-${q.id}" class="hidden mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold"\>\</div\>\`;
+
+      list.appendChild(card);
+
+    });
+
+  }
+
+  function pick(qId, optIdx) {
+
+    if (evaluated) return;
+
+    answers\[qId\] = optIdx;
+
+    updateQCount();
+
+    const q = QUESTIONS.find(x =\> x.id === qId);
+
+    q.opts.forEach((\_, i) =\> {
+
+      const btn = document.getElementById(\`s4-opt-${qId}-${i}\`);
+
+      const badge = btn.querySelector('span:first-child');
+
+      const sel = i === optIdx;
+
+      btn.className = \`w-full text-left p-3 rounded-2xl border-2 flex items-center gap-3 text-sm font-bold transition ${sel ? 'border-indigo-600 bg-indigo-50 text-indigo-950' : 'border-slate-200 hover:border-indigo-300 text-slate-700'}\`;
+
+      badge.className = \`w-7 h-7 rounded-lg flex items-center justify-center text-xs ${sel ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}\`;
+
+    });
+
+  }
+
+  function updateQCount() {
+
+    const c = activeQIds.filter(id =\> answers\[id\] !== undefined).length;
+
+    document.getElementById('s4-quiz-counter').textContent = \`${c} / ${activeQIds.length}\`;
+
+  }
+
+  function evaluate() {
+
+    const missing = activeQIds.filter(id =\> answers\[id\] === undefined);
+
+    if (missing.length \> 0) {
+
+      Flow.toast(\`${missing.length} soru boş! Önce onları cevapla.\`, 'warning');
+
+      document.getElementById(\`s4-qcard-${missing\[0\]}\`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      return;
+
+    }
+
+    evaluated = true;
+
+    document.getElementById('s4-submit-area').classList.add('hidden');
+
+    let cCount = 0;
+
+    pendingWrong = \[\];
+
+    activeQIds.forEach(qId =\> {
+
+      const q = QUESTIONS.find(x =\> x.id === qId);
+
+      const ok = answers\[qId\] === q.ans;
+
+      const badge = document.getElementById(\`s4-qbadge-${qId}\`);
+
+      const exp = document.getElementById(\`s4-qexp-${qId}\`);
+
+      badge.classList.remove('hidden');
+
+      exp.classList.remove('hidden');
+
+      q.opts.forEach((\_, i) =\> {
+
+        const btn = document.getElementById(\`s4-opt-${qId}-${i}\`);
+
+        const ic = document.getElementById(\`s4-oicon-${qId}-${i}\`);
+
+        btn.disabled = true;
+
+        if (i === q.ans) {
+
+          btn.className = 'w-full text-left p-3 rounded-2xl border-2 flex items-center gap-3 text-sm font-bold border-emerald-500 bg-emerald-50 text-emerald-950';
+
+          ic.innerHTML = '\<i class="fa-solid fa-circle-check text-emerald-600"\>\</i\>';
+
+        } else if (i === answers\[qId\] && !ok) {
+
+          btn.className = 'w-full text-left p-3 rounded-2xl border-2 flex items-center gap-3 text-sm font-bold border-rose-500 bg-rose-50 text-rose-950';
+
+          ic.innerHTML = '\<i class="fa-solid fa-circle-xmark text-rose-600"\>\</i\>';
+
+        }
+
+      });
+
+      if (ok) {
+
+        cCount++;
+
+        badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+
+        badge.textContent = 'Doğru';
+
+        exp.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200';
+
+      } else {
+
+        pendingWrong.push(qId);
+
+        badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+
+        badge.textContent = 'Yanlış';
+
+        exp.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 text-rose-900 border border-rose-200';
+
+      }
+
+      exp.innerHTML = \`\<b\>Açıklama:\</b\> ${q.exp}\`;
+
+    });
+
+    const wCount = pendingWrong.length;
+
+    const pct = Math.round((cCount / activeQIds.length) \* 100);
+
+    document.getElementById('s4-score-c').textContent = cCount;
+
+    document.getElementById('s4-score-w').textContent = wCount;
+
+    document.getElementById('s4-score-p').textContent = \`%${pct}\`;
+
+    document.getElementById('s4-quiz-results').classList.remove('hidden');
+
+    const retryBtn = document.getElementById('s4-btn-retry');
+
+    if (wCount \> 0) {
+
+      document.getElementById('s4-result-title').textContent = \`${wCount} Yanlış Sorun Var! Telafi Zamanı\`;
+
+      document.getElementById('s4-result-sub').textContent = 'Yanlış sorularını tekrar çözerek tüm macerayı eksiksiz bitirebilirsin.';
+
+      retryBtn.classList.remove('hidden');
+
+      retryBtn.textContent = \`Yanlış ${wCount} Soruyu Tekrar Çöz\`;
+
+    } else {
+
+      if (typeof confetti === 'function') confetti({ particleCount: 140, spread: 85, origin: { y: 0.55 } });
+
+      document.getElementById('s4-result-title').textContent = 'Tebrikler! Tüm Oyunlar ve Final Quizi Tamamlandı! 🏆';
+
+      document.getElementById('s4-result-sub').textContent = 'Vücudumuzdaki Sistemler macerasını başarıyla bitirdin!';
+
+      retryBtn.classList.add('hidden');
+
+    }
+
+    document.getElementById('s4-quiz-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  }
+
+  function retryWrong() {
+
+    if (!pendingWrong.length) return;
+
+    activeQIds = \[...pendingWrong\];
+
+    activeQIds.forEach(id =\> delete answers\[id\]);
+
+    evaluated = false;
+
+    renderQuestions();
+
+  }
+
+  prepare();
+
+  return { prepare, reset, pick, evaluate, retryWrong };
+
+})();
+
+</script>
+
 </body>
+
 </html>
